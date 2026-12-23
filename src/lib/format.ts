@@ -47,6 +47,12 @@ export function dueLabel(dueDate: string, today: string) {
 	return `Jatuh tempo ${shortDate(dueDate, today)}`;
 }
 
+/** Umur dalam tahun penuh pada tanggal `today`. */
+export const ageInYears = (birthDate: string, today: string) =>
+	Number(today.slice(0, 4)) -
+	Number(birthDate.slice(0, 4)) -
+	(today.slice(5) < birthDate.slice(5) ? 1 : 0);
+
 export const isIsoDate = (value: string) =>
 	/^\d{4}-\d{2}-\d{2}$/.test(value) &&
 	!Number.isNaN(asDate(value).getTime()) &&

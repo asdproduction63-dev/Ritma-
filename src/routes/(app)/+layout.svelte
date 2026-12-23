@@ -8,12 +8,13 @@
 	const links = [
 		{ href: '/', label: 'Ringkasan' },
 		{ href: '/jadwal', label: 'Jadwal' },
-		{ href: '/tagihan', label: 'Tagihan' }
+		{ href: '/tagihan', label: 'Tagihan' },
+		{ href: '/anak', label: 'Anggota', also: ['/kelompok', '/pelatih'] }
 	];
-	const isCurrent = (href: string) =>
+	const isCurrent = ({ href, also = [] }: (typeof links)[number]) =>
 		href === '/'
 			? page.url.pathname === '/'
-			: page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
+			: [href, ...also].some((h) => `${page.url.pathname}/`.startsWith(`${h}/`));
 </script>
 
 {#if navigating.to}
@@ -36,12 +37,12 @@
 			</form>
 		</div>
 		<nav aria-label="Menu utama" class="col-span-2 sm:self-stretch">
-			<ul class="flex h-full gap-6">
+			<ul class="flex h-full justify-between gap-2 sm:justify-start sm:gap-6">
 				{#each links as link (link.href)}
 					<li class="flex">
 						<a
 							href={link.href}
-							aria-current={isCurrent(link.href) ? 'page' : undefined}
+							aria-current={isCurrent(link) ? 'page' : undefined}
 							class="flex min-h-11 items-center border-b-4 border-transparent pt-1 hover:border-line active:border-moss aria-[current=page]:border-pine aria-[current=page]:font-semibold"
 						>
 							{link.label}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EmptyState from '#lib/components/anggota/EmptyState.svelte';
 	import GenerateInvoicesForm from '#lib/components/tagihan/GenerateInvoicesForm.svelte';
 	import type { PageProps } from './$types';
 
@@ -18,12 +19,20 @@
 <h1 class="mt-2 text-4xl sm:text-5xl">Buat tagihan bulanan</h1>
 <p class="mt-2 mb-8 text-lg">Satu kali isi untuk satu kelompok atau semua anak aktif.</p>
 
-<GenerateInvoicesForm
-	teams={data.teams}
-	athletes={data.athletes}
-	billed={data.billed}
-	periods={data.periods}
-	initialPeriod={data.initialPeriod}
-	initialTeamId={data.initialTeamId}
-	rejected={form}
-/>
+{#if data.athletes.length === 0}
+	<EmptyState
+		text="Tagihan dibuat untuk anak yang aktif, dan klub ini belum punya data anak aktif."
+		href="/anak/baru"
+		action="Tambah anak"
+	/>
+{:else}
+	<GenerateInvoicesForm
+		teams={data.teams}
+		athletes={data.athletes}
+		billed={data.billed}
+		periods={data.periods}
+		initialPeriod={data.initialPeriod}
+		initialTeamId={data.initialTeamId}
+		rejected={form}
+	/>
+{/if}

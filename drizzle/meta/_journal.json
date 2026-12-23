@@ -43,6 +43,13 @@
       "when": 1798006404216,
       "tag": "0005_login",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798007697038,
+      "tag": "0006_wali_anak",
+      "breakpoints": true
     }
   ]
 }

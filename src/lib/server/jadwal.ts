@@ -89,8 +89,10 @@ export async function getSession(
 
 export async function getTeamOptions(db: Database, clubId: string): Promise<TeamOption[]> {
 	return db
-		.select({ id: teams.id, name: teams.name, coachId: teams.coachId })
+		// Pelatih pembina yang sudah nonaktif tidak diusulkan untuk jadwal baru.
+		.select({ id: teams.id, name: teams.name, coachId: coaches.id })
 		.from(teams)
+		.leftJoin(coaches, and(eq(coaches.id, teams.coachId), eq(coaches.isActive, true)))
 		.where(and(eq(teams.clubId, clubId), eq(teams.isActive, true)))
 		.orderBy(asc(teams.name), asc(teams.id));
 }

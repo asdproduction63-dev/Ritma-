@@ -158,6 +158,27 @@ export const athletes = pgTable(
 	]
 );
 
+export const athleteGuardians = pgTable(
+	'athlete_guardians',
+	{
+		id: id(),
+		athleteId: text()
+			.notNull()
+			.references(() => athletes.id, { onDelete: 'cascade' }),
+		userId: text().references(() => users.id, { onDelete: 'set null' }),
+		name: text().notNull(),
+		relation: text({ enum: ['ayah', 'ibu', 'wali'] }).notNull(),
+		phone: text(),
+		email: text(),
+		createdAt: createdAt()
+	},
+	(t) => [
+		index('athlete_guardians_athlete_idx').on(t.athleteId),
+		index('athlete_guardians_user_idx').on(t.userId),
+		check('athlete_guardians_relation_check', sql`${t.relation} in ('ayah', 'ibu', 'wali')`)
+	]
+);
+
 export const trainingSessions = pgTable(
 	'training_sessions',
 	{

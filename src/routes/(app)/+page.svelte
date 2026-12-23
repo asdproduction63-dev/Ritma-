@@ -1,6 +1,7 @@
 <script lang="ts">
 	import LoadError from '#lib/components/LoadError.svelte';
 	import ActiveAthletes from '#lib/components/ringkasan/ActiveAthletes.svelte';
+	import SetupGuide from '#lib/components/ringkasan/SetupGuide.svelte';
 	import RecentAttendance from '#lib/components/ringkasan/RecentAttendance.svelte';
 	import TodayOverview from '#lib/components/ringkasan/TodayOverview.svelte';
 	import TodaySessions from '#lib/components/ringkasan/TodaySessions.svelte';
@@ -20,6 +21,10 @@
 <p class="mt-2 text-lg">{longDate(data.today)}</p>
 {#if data.usesSampleData}
 	<p class="mt-1 text-moss">Halaman ini masih memakai data contoh.</p>
+{/if}
+
+{#if data.setup.teams === 0 || data.setup.athletes === 0}
+	<SetupGuide setup={data.setup} />
 {/if}
 
 <div class="mt-8">
