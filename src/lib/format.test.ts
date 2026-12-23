@@ -12,7 +12,8 @@ import {
 	timeInJakarta,
 	todayInJakarta,
 	weekRange,
-	weekStart
+	weekStart,
+	sessionDay
 } from './format.ts';
 
 const today = '2026-12-23';
@@ -71,4 +72,11 @@ test('validasi tanggal', () => {
 test('jam Jakarta memakai format 24 jam', () => {
 	assert.equal(timeInJakarta(new Date('2026-12-22T17:05:00Z')), '00:05');
 	assert.equal(timeInJakarta(new Date('2026-12-22T08:30:00Z')), '15:30');
+});
+
+test('hari latihan: hari ini, besok, lalu nama hari, tahun hanya bila berbeda', () => {
+	const at = (iso: string) => sessionDay(iso, '2026-12-30');
+	assert.equal(at('2026-12-30'), 'Hari ini, 30 Des');
+	assert.equal(at('2026-12-31'), 'Besok, 31 Des');
+	assert.equal(at('2027-01-01'), 'Jumat, 1 Jan 2027');
 });

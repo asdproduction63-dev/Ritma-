@@ -2,7 +2,10 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { todayInJakarta } from '#lib/format.ts';
 import { athleteSchema, readForm, readGuardians } from '#lib/member-form.ts';
 import { getAthlete, saveAthlete, teamChoices } from '#lib/server/anggota.ts';
+import { usesLocalDatabase } from '#lib/server/db/index.ts';
 import { requireAdminClub } from '#lib/server/guard.ts';
+import { sampleLevel } from '#lib/server/rapor-mock.ts';
+import { lastDay } from '#lib/report.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const NOT_FOUND = 'Data anak tidak ditemukan.';
@@ -11,8 +14,13 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const { db, club } = await requireAdminClub(locals);
 	const athlete = await getAthlete(db, club.id, params.id);
 	if (!athlete) error(404, NOT_FOUND);
+	const today = todayInJakarta();
+	const canReport = athlete.status === 'aktif' && athlete.joinedAt <= lastDay(today.slice(0, 7));
 	return {
-		today: todayInJakarta(),
+		today,
+		currentLevel: usesLocalDatabase ? sampleLevel(athlete.id, today) : athlete.currentLevel,
+		historyHref: `/rapor/${athlete.id}/riwayat`,
+		reportHref: canReport ? `/rapor/${athlete.id}` : null,
 		teams: await teamChoices(db, club.id, athlete.teamId),
 		values: {
 			fullName: athlete.fullName,

@@ -41,6 +41,17 @@
 			</select>
 		{/snippet}
 	</FormField>
+	<div>
+		<FormField name="levelName" label="Jenjang level" optional error={errors.levelName}>
+			{#snippet children(control)}
+				<input {...control} type="text" autocomplete="off" value={values.levelName ?? ''} />
+			{/snippet}
+		</FormField>
+		<p class="mt-1 text-moss">
+			Dipakai di rapor, dari yang terendah. Pisahkan dengan koma, misalnya Pemula, Menengah, Mahir. Kalau
+			kosong, dipakai Level 1 sampai Level 5.
+		</p>
+	</div>
 	{#if editing}
 		<StatusField
 			value={values.status}

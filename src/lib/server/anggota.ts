@@ -176,6 +176,7 @@ export async function listAthletes(db: Database, clubId: string) {
 				name: athletes.fullName,
 				birthDate: athletes.birthDate,
 				status: athletes.status,
+				currentLevel: athletes.currentLevel,
 				teamId: athletes.teamId,
 				teamName: teams.name
 			})

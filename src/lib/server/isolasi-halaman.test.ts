@@ -156,7 +156,12 @@ test('pelatih: hanya sesi yang dipimpin atau kelompok binaannya', async () => {
 	const list = await load('latihan/');
 	const sheet = await load('latihan/[id]/absensi/');
 	const save = sheet.actions.default;
-	for (const handler of [list.load, sheet.load, save]) {
+	const reports = await load('latihan/rapor/');
+	const report = await load('latihan/rapor/[id]/');
+	const saveReport = report.actions.default;
+	const history = await load('latihan/rapor/[id]/riwayat/');
+	const loads = [list, sheet, reports, report, history].map((p) => p.load);
+	for (const handler of [...loads, save, saveReport]) {
 		await assert.rejects(async () => handler(event(null)), { status: 401 });
 		await assert.rejects(async () => handler(event('merah-pelatih')), { status: 403 });
 		await assert.rejects(async () => handler(event('merah-admin')), { status: 403 });
@@ -176,6 +181,24 @@ test('pelatih: hanya sesi yang dipimpin atau kelompok binaannya', async () => {
 	await db.update(s.teams).set({ coachId }).where(eq(s.teams.id, 'merah-tim'));
 	assert.deepEqual(await seen(), ['merah-sesi', 'dipimpin']);
 
+	const other = { clubId: 'merah', birthDate: '2015-01-01', gender: 'L' as const, joinedAt: today };
+	const outsider = { ...other, id: 'anak-lain', teamId: 'merah-lain', fullName: 'anak-lain' };
+	await db.insert(s.athletes).values(outsider);
+	const overview = await reports.load(event('merah-pelatih', { search: '?kelompok=merah-lain' }));
+	assert.deepEqual((overview.teams as { id: string }[]).map((t) => t.id), ['merah-tim']);
+	assert.deepEqual(((await overview.rows) as { name: string }[]).map((r) => r.name), ['merah-anak']);
+
+	for (const id of ['anak-lain', 'biru-anak']) {
+		await assert.rejects(report.load(event('merah-pelatih', { id })), { status: 404 });
+		await assert.rejects(saveReport(event('merah-pelatih', { id })), { status: 404 });
+		await assert.rejects(history.load(event('merah-pelatih', { id })), { status: 404 });
+	}
+	assert.ok(await history.load(event('merah-pelatih', { id: 'merah-anak' })));
+	const partial = await saveReport(
+		event('merah-pelatih', { id: 'merah-anak', form: { 'skor-teknik': '4' } })
+	);
+	assert.equal(partial.status, 400);
+
 	for (const id of ['bukan-saya', 'biru-sesi']) {
 		await assert.rejects(sheet.load(event('merah-pelatih', { id })), { status: 404 });
 		await assert.rejects(save(event('merah-pelatih', { id })), { status: 404 });
@@ -194,4 +217,55 @@ test('pelatih: hanya sesi yang dipimpin atau kelompok binaannya', async () => {
 			});
 		}
 	}
+});
+
+test('orang tua: hanya anak yang tertaut ke akunnya, hanya baca', async () => {
+	const load = async (name: string) =>
+		(await import(pathToFileURL(`src/routes/(ortu)/ortu/${name}+page.server.ts`).href)) as {
+			load: Handler;
+			actions?: object;
+		};
+	const home = await load('');
+	const report = await load('[id]/rapor/');
+	const schedule = await load('[id]/jadwal/');
+	const bills = await load('[id]/tagihan/');
+	const root = await load('[id]/');
+	const childPages = [report, schedule, bills, root];
+	for (const page of childPages) assert.equal(page.actions, undefined);
+	const parent = 'merah-ortu';
+	const own = event(parent, { id: 'merah-anak' });
+	await db.insert(s.users).values({ id: parent, name: 'O', email: 'ortu@example.com' });
+	for (const handler of [home, ...childPages].map((p) => p.load)) {
+		await assert.rejects(async () => handler(event(null)), { status: 401 });
+		await assert.rejects(async () => handler(event('merah-admin')), { status: 403 });
+		await assert.rejects(async () => handler(own), { status: 403 });
+	}
+
+	const guardian = { userId: parent, name: 'O', relation: 'ibu' as const };
+	await db.insert(s.athleteGuardians).values([
+		{ ...guardian, athleteId: 'merah-anak' },
+		{ ...guardian, athleteId: 'merah-anak' },
+		// Tertaut di klub yang tidak pernah memberi akses, jadi tidak boleh terlihat.
+		{ ...guardian, athleteId: 'biru-anak' }
+	]);
+	await db.insert(s.clubMembers).values({ clubId: 'merah', userId: parent, role: 'parent' });
+	const { children } = await home.load(own);
+	assert.deepEqual((children as { id: string }[]).map((c) => c.id), ['merah-anak']);
+	assert.equal(((await report.load(own)).athlete as { id: string }).id, 'merah-anak');
+	for (const id of ['anak-lain', 'biru-anak']) {
+		for (const page of childPages) {
+			await assert.rejects(page.load(event(parent, { id })), { status: 404 });
+		}
+	}
+	assert.ok(await schedule.load(own));
+	assert.ok(await bills.load(own));
+	await assert.rejects(root.load(own), { status: 303, location: '/ortu/merah-anak/jadwal' });
+	for (const { load, actions } of pages) {
+		for (const handler of [load, ...actions]) {
+			await assert.rejects(async () => handler(own), { status: 303, location: '/ortu' });
+		}
+	}
+
+	await db.update(s.clubMembers).set({ status: 'nonaktif' }).where(eq(s.clubMembers.userId, parent));
+	for (const page of childPages) await assert.rejects(page.load(own), { status: 403 });
 });

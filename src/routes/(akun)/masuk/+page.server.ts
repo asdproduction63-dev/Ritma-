@@ -1,13 +1,13 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { readForm, safeNext, signInSchema } from '#lib/account-form.ts';
 import { usesLocalDatabase } from '#lib/server/db/index.ts';
-import { DEMO_LOGIN } from '#lib/server/db/seed.ts';
+import { DEMO_LOGIN, DEMO_PARENT_LOGIN } from '#lib/server/db/seed.ts';
 import { signIn } from '#lib/server/login.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ locals, url }) => {
 	if (locals.userId) redirect(303, safeNext(url.searchParams.get('ke')));
-	return { demo: usesLocalDatabase ? DEMO_LOGIN : null };
+	return { demo: usesLocalDatabase ? { admin: DEMO_LOGIN, parentEmail: DEMO_PARENT_LOGIN.email } : null };
 };
 
 export const actions: Actions = {

@@ -1,5 +1,5 @@
 import { and, asc, eq } from 'drizzle-orm';
-import { clubMembers, clubs, coaches } from './db/schema.ts';
+import { athleteGuardians, athletes, clubMembers, clubs, coaches, teams } from './db/schema.ts';
 import type { Database } from './db/types.ts';
 
 export async function isClubAdmin(db: Database, userId: string, clubId: string) {
@@ -41,6 +41,36 @@ export async function findCoach(db: Database, userId: string) {
 		.limit(1);
 	return coach;
 }
+
+/** Anak yang tertaut ke akun orang tua ini, bisa dari beberapa klub. */
+export async function findChildren(db: Database, userId: string) {
+	const rows = await db
+		.select({
+			id: athletes.id,
+			name: athletes.fullName,
+			teamName: teams.name,
+			clubId: clubs.id,
+			clubName: clubs.name
+		})
+		.from(athleteGuardians)
+		.innerJoin(athletes, eq(athletes.id, athleteGuardians.athleteId))
+		.innerJoin(clubs, eq(clubs.id, athletes.clubId))
+		.innerJoin(
+			clubMembers,
+			and(
+				eq(clubMembers.clubId, athletes.clubId),
+				eq(clubMembers.userId, athleteGuardians.userId),
+				eq(clubMembers.role, 'parent'),
+				eq(clubMembers.status, 'aktif')
+			)
+		)
+		.leftJoin(teams, eq(teams.id, athletes.teamId))
+		.where(eq(athleteGuardians.userId, userId))
+		.orderBy(asc(athletes.fullName), asc(athletes.id));
+	// Satu akun bisa tercatat dua kali sebagai wali anak yang sama.
+	return rows.filter((row, i) => rows.findIndex((r) => r.id === row.id) === i);
+}
+export type Child = Awaited<ReturnType<typeof findChildren>>[number];
 
 /** Klub pertama yang dikelola pengguna. Pemilihan klub untuk pengurus banyak klub belum ada. */
 export async function findAdminClub(db: Database, userId: string) {

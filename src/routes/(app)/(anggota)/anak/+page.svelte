@@ -81,8 +81,11 @@
 				<MemberRow
 					href="/anak/{athlete.id}"
 					name={athlete.name}
-					detail="{ageInYears(athlete.birthDate, data.today)} tahun, {athlete.teamName ??
-						'belum ada kelompok'}"
+					detail={[
+						`${ageInYears(athlete.birthDate, data.today)} tahun`,
+						athlete.teamName ?? 'belum ada kelompok',
+						athlete.currentLevel ?? 'belum ada level'
+					].join(', ')}
 					side={athlete.guardian
 						? [athlete.guardian.name, athlete.guardian.phone].filter(Boolean).join(', ')
 						: 'Wali belum diisi'}

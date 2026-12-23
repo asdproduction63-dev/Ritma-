@@ -30,6 +30,7 @@ const coach = (name: string, status: 'aktif' | 'nonaktif' = 'aktif') => ({
 const team = (name: string, coachId: string | null = null) => ({
 	name,
 	ageGroup: null,
+	levelName: null,
 	coachId,
 	status: 'aktif' as const
 });

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { readForm, type Errors } from './account-form.ts';
 import { isIsoDate } from './format.ts';
+import { levelsError } from './levels.ts';
 
 const required = (max: number, empty: string) =>
 	z.string().trim().min(1, empty).max(max, `Paling panjang ${max} huruf.`);
@@ -35,6 +36,14 @@ export const coachSchema = z.object({
 export const teamSchema = z.object({
 	name: required(100, 'Isi nama kelompok, misalnya "U-10 Futsal".'),
 	ageGroup: optional(50),
+	levelName: z
+		.string()
+		.trim()
+		.superRefine((value, ctx) => {
+			const message = levelsError(value);
+			if (message) ctx.addIssue({ code: 'custom', message });
+		})
+		.transform(orNull),
 	coachId: reference,
 	status
 });

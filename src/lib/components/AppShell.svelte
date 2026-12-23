@@ -16,10 +16,14 @@
 	}
 	let { clubName, links = [], children }: Props = $props();
 
-	const isCurrent = ({ href, also = [] }: Link) =>
-		href === '/'
-			? page.url.pathname === '/'
-			: [href, ...also].some((h) => `${page.url.pathname}/`.startsWith(`${h}/`));
+	const covers = (href: string) =>
+		href === '/' ? page.url.pathname === '/' : `${page.url.pathname}/`.startsWith(`${href}/`);
+	/** Menu dengan alamat terpanjang yang cocok, karena /latihan/rapor juga diawali /latihan. */
+	const current = $derived(
+		links
+			.filter(({ href, also = [] }) => [href, ...also].some(covers))
+			.sort((a, b) => b.href.length - a.href.length)[0]
+	);
 </script>
 
 {#if navigating.to}
@@ -43,12 +47,12 @@
 		</div>
 		{#if links.length > 0}
 			<nav aria-label="Menu utama" class="col-span-2 sm:self-stretch">
-				<ul class="flex h-full justify-between gap-2 sm:justify-start sm:gap-6">
+				<ul class="flex h-full flex-wrap justify-between gap-x-1.5 sm:justify-start sm:gap-6">
 					{#each links as link (link.href)}
 						<li class="flex">
 							<a
 								href={link.href}
-								aria-current={isCurrent(link) ? 'page' : undefined}
+								aria-current={link === current ? 'page' : undefined}
 								class="flex min-h-11 items-center border-b-4 border-transparent pt-1 hover:border-line active:border-moss aria-[current=page]:border-pine aria-[current=page]:font-semibold"
 							>
 								{link.label}

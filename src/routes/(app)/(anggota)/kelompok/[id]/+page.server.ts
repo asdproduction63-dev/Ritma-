@@ -22,6 +22,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		values: {
 			name: team.name,
 			ageGroup: team.ageGroup ?? '',
+			levelName: team.levelName ?? '',
 			coachId: team.coachId ?? '',
 			status: team.isActive ? 'aktif' : 'nonaktif'
 		}

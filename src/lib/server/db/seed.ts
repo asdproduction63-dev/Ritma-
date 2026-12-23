@@ -9,6 +9,9 @@ export const DEMO_ADMIN_ID = 'pengurus-contoh';
 /** Hanya ada di database lokal pengembangan. */
 export const DEMO_LOGIN = { email: 'pengurus@example.com', password: 'contoh-lokal-saja' };
 
+export const DEMO_PARENT_LOGIN = { email: 'orangtua@example.com', password: 'contoh-lokal-saja' };
+const DEMO_PARENT_ID = 'orangtua-contoh';
+
 const absentStatuses = ['izin', 'sakit', 'alpa'] as const;
 
 /** Aman dijalankan berulang. Pengguna contoh yang belum punya kata sandi dibuatkan satu. */
@@ -22,6 +25,26 @@ export async function ensureDemoLogin(db: Database) {
 		accountId: DEMO_ADMIN_ID,
 		providerId: 'credential',
 		password: await hashPassword(DEMO_LOGIN.password)
+	});
+}
+
+/** Akun orang tua contoh untuk satu anak contoh. Aman dijalankan berulang. */
+export async function ensureDemoParent(db: Database) {
+	const athlete = await db.$count(s.athletes, eq(s.athletes.id, 'u10-1'));
+	const exists = await db.$count(s.users, eq(s.users.email, DEMO_PARENT_LOGIN.email));
+	if (athlete === 0 || exists > 0) return;
+	const password = await hashPassword(DEMO_PARENT_LOGIN.password);
+	const userId = DEMO_PARENT_ID;
+	const name = 'Orang Tua Contoh';
+	await db.transaction(async (tx) => {
+		await tx.insert(s.users).values({ id: userId, name, email: DEMO_PARENT_LOGIN.email });
+		await tx
+			.insert(s.authAccounts)
+			.values({ userId, accountId: userId, providerId: 'credential', password });
+		await tx.insert(s.clubMembers).values({ clubId: DEMO_CLUB_ID, userId, role: 'parent' });
+		await tx
+			.insert(s.athleteGuardians)
+			.values({ athleteId: 'u10-1', userId, name, relation: 'wali' });
 	});
 }
 

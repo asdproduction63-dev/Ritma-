@@ -32,7 +32,8 @@
 </p>
 {#if data.demo}
 	<p class="mt-6 rounded-base bg-mint px-4 py-3">
-		Akun contoh di komputer ini: <strong>{data.demo.email}</strong>, kata sandi
-		<strong>{data.demo.password}</strong>
+		Akun contoh di komputer ini: <strong>{data.demo.admin.email}</strong>, kata sandi
+		<strong>{data.demo.admin.password}</strong>. Untuk melihat sebagai orang tua, pakai
+		<strong>{data.demo.parentEmail}</strong> dengan kata sandi yang sama.
 	</p>
 {/if}

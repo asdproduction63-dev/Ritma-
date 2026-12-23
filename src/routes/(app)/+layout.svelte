@@ -8,6 +8,7 @@
 		{ href: '/', label: 'Ringkasan' },
 		{ href: '/jadwal', label: 'Jadwal' },
 		{ href: '/tagihan', label: 'Tagihan' },
+		{ href: '/rapor', label: 'Rapor' },
 		{ href: '/anak', label: 'Anggota', also: ['/kelompok', '/pelatih'] }
 	];
 </script>

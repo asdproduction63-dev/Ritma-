@@ -63,6 +63,13 @@ export const weekStart = (iso: string) => addDays(iso, -((asDate(iso).getUTCDay(
 
 export const dayName = (iso: string) => formatDate(iso, { weekday: 'long' });
 
+/** "Hari ini, 23 Des", "Besok, 24 Des", lalu nama harinya. */
+export function sessionDay(iso: string, today: string) {
+	const ahead = daysBetween(today, iso);
+	const day = ahead === 0 ? 'Hari ini' : ahead === 1 ? 'Besok' : dayName(iso);
+	return `${day}, ${shortDate(iso, today)}`;
+}
+
 export function weekRange(start: string) {
 	const end = addDays(start, 6);
 	const sameMonth = start.slice(0, 7) === end.slice(0, 7);
