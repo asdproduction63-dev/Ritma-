@@ -18,6 +18,9 @@ export async function isClubAdmin(db: Database, userId: string, clubId: string) 
 	return member !== undefined;
 }
 
+export const hasMembership = async (db: Database, userId: string) =>
+	(await db.$count(clubMembers, eq(clubMembers.userId, userId))) > 0;
+
 /** Klub pertama yang dikelola pengguna. Pemilihan klub untuk pengurus banyak klub belum ada. */
 export async function findAdminClub(db: Database, userId: string) {
 	const [club] = await db

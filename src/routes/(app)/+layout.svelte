@@ -23,10 +23,19 @@
 {/if}
 
 <header class="border-b border-line">
-	<div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-10 px-4 sm:px-8">
+	<div class="mx-auto grid max-w-6xl grid-cols-[auto_minmax(0,1fr)] items-center gap-x-6 px-4 sm:flex sm:gap-x-10 sm:px-8">
 		<img src={logo} alt="Ritma" width="108" height="35" class="my-4" />
-		<p class="ml-auto text-right font-semibold sm:order-last">{data.clubName}</p>
-		<nav aria-label="Menu utama" class="w-full sm:w-auto sm:self-stretch">
+		<div class="flex min-w-0 items-center justify-end gap-4 sm:order-last sm:ml-auto">
+			<p class="min-w-0 truncate font-semibold">{data.clubName}</p>
+			<form method="post" action="/keluar">
+				<button
+					class="min-h-11 px-2 font-semibold underline underline-offset-4 hover:bg-mint active:bg-line"
+				>
+					Keluar
+				</button>
+			</form>
+		</div>
+		<nav aria-label="Menu utama" class="col-span-2 sm:self-stretch">
 			<ul class="flex h-full gap-6">
 				{#each links as link (link.href)}
 					<li class="flex">

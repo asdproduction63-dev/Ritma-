@@ -1,11 +1,29 @@
+import { hashPassword } from 'better-auth/crypto';
+import { eq } from 'drizzle-orm';
 import { addDays } from '../../format.ts';
 import * as s from './schema.ts';
 import type { Database } from './types.ts';
 
 export const DEMO_CLUB_ID = 'klub-contoh';
 export const DEMO_ADMIN_ID = 'pengurus-contoh';
+/** Hanya ada di database lokal pengembangan. */
+export const DEMO_LOGIN = { email: 'pengurus@example.com', password: 'contoh-lokal-saja' };
 
 const absentStatuses = ['izin', 'sakit', 'alpa'] as const;
+
+/** Aman dijalankan berulang. Pengguna contoh yang belum punya kata sandi dibuatkan satu. */
+export async function ensureDemoLogin(db: Database) {
+	const [user] = await db.select().from(s.users).where(eq(s.users.id, DEMO_ADMIN_ID));
+	if (!user) return;
+	const has = await db.$count(s.authAccounts, eq(s.authAccounts.userId, DEMO_ADMIN_ID));
+	if (has > 0) return;
+	await db.insert(s.authAccounts).values({
+		userId: DEMO_ADMIN_ID,
+		accountId: DEMO_ADMIN_ID,
+		providerId: 'credential',
+		password: await hashPassword(DEMO_LOGIN.password)
+	});
+}
 
 /** Mengisi data contoh dengan tanggal relatif terhadap `today`. */
 export async function seedDemo(db: Database, today: string) {

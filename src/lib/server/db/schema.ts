@@ -16,14 +16,75 @@ const id = () =>
 		.primaryKey()
 		.$defaultFn(() => crypto.randomUUID());
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+const updatedAt = createdAt;
 
 export const users = pgTable('users', {
 	id: id(),
 	name: text().notNull(),
 	email: text().notNull().unique(),
 	phone: text(),
-	createdAt: createdAt()
+	emailVerified: boolean().notNull().default(false),
+	image: text(),
+	createdAt: createdAt(),
+	updatedAt: updatedAt()
 });
+
+// Tiga tabel berikut dikelola Better Auth. Nama kolomnya ditentukan pustaka itu.
+export const authSessions = pgTable(
+	'auth_sessions',
+	{
+		id: id(),
+		userId: text()
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		token: text().notNull().unique(),
+		expiresAt: timestamp({ withTimezone: true }).notNull(),
+		ipAddress: text(),
+		userAgent: text(),
+		createdAt: createdAt(),
+		updatedAt: updatedAt()
+	},
+	(t) => [index('auth_sessions_user_idx').on(t.userId)]
+);
+
+/** Kata sandi disimpan di sini dalam bentuk hash. */
+export const authAccounts = pgTable(
+	'auth_accounts',
+	{
+		id: id(),
+		userId: text()
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		accountId: text().notNull(),
+		providerId: text().notNull(),
+		accessToken: text(),
+		refreshToken: text(),
+		idToken: text(),
+		accessTokenExpiresAt: timestamp({ withTimezone: true }),
+		refreshTokenExpiresAt: timestamp({ withTimezone: true }),
+		scope: text(),
+		password: text(),
+		createdAt: createdAt(),
+		updatedAt: updatedAt()
+	},
+	(t) => [
+		index('auth_accounts_user_idx').on(t.userId),
+		uniqueIndex('auth_accounts_provider_idx').on(t.providerId, t.accountId)
+	]
+);
+
+export const authVerifications = pgTable(
+	'auth_verifications',
+	{
+		id: id(),
+		identifier: text().notNull(),
+		value: text().notNull(),
+		expiresAt: timestamp({ withTimezone: true }).notNull(),
+		createdAt: createdAt(),
+		updatedAt: updatedAt()
+	},
+	(t) => [index('auth_verifications_identifier_idx').on(t.identifier)]
+);
 
 export const clubs = pgTable('clubs', {
 	id: id(),

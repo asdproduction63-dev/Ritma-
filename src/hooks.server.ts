@@ -1,9 +1,13 @@
+import { redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
-import { usesLocalDatabase } from '#lib/server/db/index.ts';
+import { readUserId } from '#lib/server/login.ts';
 
-// TODO: ambil dari sesi Better Auth saat task login dikerjakan.
-// Sampai saat itu hanya database lokal pengembangan yang punya pengguna; selain itu semua ditolak.
-export const handle: Handle = ({ event, resolve }) => {
-	event.locals.userId = usesLocalDatabase ? 'pengurus-contoh' : null;
+export const handle: Handle = async ({ event, resolve }) => {
+	event.locals.userId = await readUserId(event);
+	if (!event.locals.userId && event.route.id?.startsWith('/(app)')) {
+		// Setelah menyimpan formulir, kembali ke halamannya, bukan mengulang pengiriman.
+		const next = event.url.pathname + (event.request.method === 'GET' ? event.url.search : '');
+		redirect(303, next === '/' ? '/masuk' : `/masuk?ke=${encodeURIComponent(next)}`);
+	}
 	return resolve(event);
 };
