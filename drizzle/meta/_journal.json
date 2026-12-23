@@ -50,6 +50,13 @@
       "when": 1798007697038,
       "tag": "0006_wali_anak",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798008816256,
+      "tag": "0007_undangan_pelatih",
+      "breakpoints": true
     }
   ]
 }

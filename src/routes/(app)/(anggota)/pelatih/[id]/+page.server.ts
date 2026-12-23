@@ -11,6 +11,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const coach = await getCoach(db, club.id, params.id);
 	if (!coach) error(404, NOT_FOUND);
 	return {
+		hasAccount: coach.userId !== null,
+		accountHref: `/pelatih/${coach.id}/akun`,
 		values: {
 			name: coach.name,
 			phone: coach.phone ?? '',

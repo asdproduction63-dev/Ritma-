@@ -1,6 +1,8 @@
 import { error, redirect } from '@sveltejs/kit';
-import { findAdminClub, hasMembership, isClubAdmin } from './access.ts';
+import { findAdminClub, findCoach, hasMembership, isClubAdmin } from './access.ts';
 import { getDb } from './db/index.ts';
+
+const NO_ACCESS = 'Akun ini tidak punya akses aktif di klub mana pun. Hubungi pengurus klub Anda.';
 
 /** Menolak permintaan kecuali penggunanya pengurus aktif klub ini, lalu mengembalikan koneksi database. */
 export async function requireClubAdmin(locals: App.Locals, clubId: string) {
@@ -17,9 +19,18 @@ export async function requireAdminClub(locals: App.Locals) {
 	const db = await getDb();
 	const club = await findAdminClub(db, locals.userId);
 	if (!club) {
-		// Akun baru melanjutkan pendaftaran. Pelatih dan orang tua belum punya halaman sendiri.
+		if (await findCoach(db, locals.userId)) redirect(303, '/latihan');
+		// Akun baru melanjutkan pendaftaran.
 		if (!(await hasMembership(db, locals.userId))) redirect(303, '/klub-baru');
-		error(404, 'Akun ini belum punya akses pengurus di klub mana pun.');
+		error(403, NO_ACCESS);
 	}
 	return { db, club };
+}
+
+export async function requireCoach(locals: App.Locals) {
+	if (!locals.userId) error(401, 'Silakan masuk terlebih dahulu.');
+	const db = await getDb();
+	const coach = await findCoach(db, locals.userId);
+	if (!coach) error(403, NO_ACCESS);
+	return { db, coach };
 }

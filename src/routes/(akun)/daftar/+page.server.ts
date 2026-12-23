@@ -11,7 +11,7 @@ export const actions: Actions = {
 	default: async (event) => {
 		const { data, values, errors } = readForm(signUpSchema, await event.request.formData());
 		if (!data) return fail(400, { values, errors });
-		const message = await signUp(event, data);
+		const { message } = await signUp(event, data);
 		if (message) return fail(400, { values, message });
 		redirect(303, '/klub-baru');
 	}

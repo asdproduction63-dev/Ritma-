@@ -24,6 +24,15 @@
 		data-sveltekit-reload
 		class="mt-6 inline-flex min-h-11 items-center rounded-base bg-pine px-5 font-semibold text-mint hover:bg-moss active:bg-pine"
 	>
-		Buka ringkasan klub
+		Buka halaman utama
 	</a>
+	{#if page.status === 403}
+		<form method="post" action="/keluar" class="mt-4">
+			<button
+				class="-ml-2 min-h-11 px-2 font-semibold underline underline-offset-4 hover:bg-mint active:bg-line"
+			>
+				Keluar dan pakai akun lain
+			</button>
+		</form>
+	{/if}
 </main>

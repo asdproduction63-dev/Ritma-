@@ -65,6 +65,12 @@ async function post(event: RequestEvent, path: string, body: object) {
 const BUSY = 'Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.';
 const BROKEN = 'Akun belum bisa diproses. Coba lagi sebentar lagi.';
 
+export async function readUser(event: RequestEvent) {
+	const auth = await getAuth(event.url.origin);
+	const session = await auth.api.getSession({ headers: event.request.headers });
+	return session && { id: session.user.id, name: session.user.name, email: session.user.email };
+}
+
 /** Mengembalikan pesan kesalahan, atau null bila berhasil. */
 export async function signIn(event: RequestEvent, email: string, password: string) {
 	const { ok, status } = await post(event, '/sign-in/email', { email, password });
@@ -76,14 +82,13 @@ export async function signIn(event: RequestEvent, email: string, password: strin
 export async function signUp(
 	event: RequestEvent,
 	account: { name: string; email: string; password: string }
-) {
+): Promise<{ userId: string; message: null } | { userId: null; message: string }> {
 	const response = await post(event, '/sign-up/email', account);
-	if (response.ok) return null;
-	if (response.status === 429) return BUSY;
+	if (response.ok) return { userId: (await response.json()).user.id, message: null };
+	if (response.status === 429) return { userId: null, message: BUSY };
 	const { code } = await response.json().catch(() => ({ code: '' }));
-	return String(code).startsWith('USER_ALREADY_EXISTS')
-		? 'Email ini sudah terdaftar. Silakan masuk.'
-		: BROKEN;
+	const taken = String(code).startsWith('USER_ALREADY_EXISTS');
+	return { userId: null, message: taken ? 'Email ini sudah terdaftar. Silakan masuk.' : BROKEN };
 }
 
 export const signOut = (event: RequestEvent) => post(event, '/sign-out', {});

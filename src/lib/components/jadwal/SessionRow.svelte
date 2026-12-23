@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { sessionState, type ScheduledSession } from '#lib/schedule.ts';
 
-	let { session, today, now }: { session: ScheduledSession; today: string; now: string } = $props();
+	interface Props {
+		session: ScheduledSession;
+		today: string;
+		now: string;
+		/** Alamat dasar halaman absensi, berbeda untuk pengurus dan pelatih. */
+		base?: string;
+	}
+	let { session, today, now, base = '/jadwal' }: Props = $props();
 	const status = $derived(sessionState(session, today, now));
 	const details = $derived(
 		[session.coachName, session.location, `${session.athleteCount} anak`].filter(Boolean).join(', ')
@@ -27,7 +34,7 @@
 				<p>Belum mulai</p>
 			{/if}
 			<a
-				href="/jadwal/{session.id}/absensi"
+				href="{base}/{session.id}/absensi"
 				aria-label="{status === 'diabsen' ? 'Ubah' : 'Isi'} absensi {session.teamName}, {session.startTime}"
 				class={[
 					'inline-flex min-h-11 items-center font-semibold underline-offset-4',

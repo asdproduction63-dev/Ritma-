@@ -118,6 +118,20 @@ export const coaches = pgTable(
 	(t) => [index('coaches_club_idx').on(t.clubId), index('coaches_user_idx').on(t.userId)]
 );
 
+/** Satu undangan per pelatih. Tautan baru menggantikan yang lama, dan baris dihapus setelah dipakai. */
+export const coachInvitations = pgTable('coach_invitations', {
+	id: id(),
+	coachId: text()
+		.notNull()
+		.unique()
+		.references(() => coaches.id, { onDelete: 'cascade' }),
+	/** Hanya hash yang disimpan, jadi isi database tidak bisa dipakai untuk menerima undangan. */
+	tokenHash: text().notNull().unique(),
+	expiresAt: timestamp({ withTimezone: true }).notNull(),
+	createdBy: text().references(() => users.id, { onDelete: 'set null' }),
+	createdAt: createdAt()
+});
+
 export const teams = pgTable(
 	'teams',
 	{

@@ -15,13 +15,14 @@
 	interface Props {
 		fields: Field[];
 		submitLabel: string;
+		action?: string;
 		values?: Values;
 		errors?: Errors;
 		message?: string;
 		children?: Snippet;
 	}
 
-	let { fields, submitLabel, values = {}, errors = {}, message, children }: Props = $props();
+	let { fields, submitLabel, action, values = {}, errors = {}, message, children }: Props = $props();
 
 	let sending = $state(false);
 	let offline = $state(false);
@@ -41,7 +42,7 @@
 	};
 </script>
 
-<form bind:this={form} method="post" novalidate class="mt-8 grid gap-6" {@attach enhance(submit)}>
+<form bind:this={form} method="post" {action} novalidate class="mt-8 grid gap-6" {@attach enhance(submit)}>
 	{#each fields as field (field.name)}
 		<div>
 			<FormField

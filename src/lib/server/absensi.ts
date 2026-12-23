@@ -18,9 +18,11 @@ const byName = (a: { name: string }, b: { name: string }) =>
 export async function getAttendanceSheet(
 	db: Database,
 	clubId: string,
-	sessionId: string
+	sessionId: string,
+	/** Diisi bila yang membuka adalah pelatih. */
+	coachId?: string
 ): Promise<AttendanceSheet | undefined> {
-	const session = await getSession(db, clubId, sessionId);
+	const session = await getSession(db, clubId, sessionId, coachId);
 	if (!session) return undefined;
 
 	if (session.attendanceRecorded) {

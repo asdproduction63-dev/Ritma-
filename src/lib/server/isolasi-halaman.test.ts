@@ -93,7 +93,7 @@ for (const { name, load, actions } of pages) {
 	test(`${name}: menolak tamu dan pelatih`, async () => {
 		for (const handler of [load, ...actions]) {
 			await assert.rejects(async () => handler(event(null)), { status: 401 });
-			await assert.rejects(async () => handler(event('merah-pelatih')), { status: 404 });
+			await assert.rejects(async () => handler(event('merah-pelatih')), { status: 403 });
 		}
 	});
 }
@@ -145,4 +145,53 @@ test('absensi: sesi klub lain tidak bisa dibuka maupun diisi', async () => {
 		await db.$count(s.attendances, eq(s.attendances.sessionId, 'biru-sesi')),
 		0
 	);
+});
+
+test('pelatih: hanya sesi yang dipimpin atau kelompok binaannya', async () => {
+	const load = async (name: string) =>
+		(await import(pathToFileURL(`src/routes/(pelatih)/${name}+page.server.ts`).href)) as {
+			load: Handler;
+			actions: Record<string, Handler>;
+		};
+	const list = await load('latihan/');
+	const sheet = await load('latihan/[id]/absensi/');
+	const save = sheet.actions.default;
+	for (const handler of [list.load, sheet.load, save]) {
+		await assert.rejects(async () => handler(event(null)), { status: 401 });
+		await assert.rejects(async () => handler(event('merah-pelatih')), { status: 403 });
+		await assert.rejects(async () => handler(event('merah-admin')), { status: 403 });
+	}
+
+	const coachId = 'merah-coach';
+	await db.update(s.coaches).set({ userId: 'merah-pelatih' }).where(eq(s.coaches.id, coachId));
+	const session = { clubId: 'merah', date: today, startTime: '09:00', endTime: '10:00' };
+	await db.insert(s.teams).values({ id: 'merah-lain', clubId: 'merah', name: 'lain' });
+	await db.insert(s.trainingSessions).values([
+		{ ...session, id: 'dipimpin', teamId: 'merah-lain', title: 'X', coachId },
+		{ ...session, id: 'bukan-saya', teamId: 'merah-lain', title: 'X' }
+	]);
+	const seen = async () =>
+		((await list.load(event('merah-pelatih'))).todaySessions as { id: string }[]).map((x) => x.id);
+	assert.deepEqual(await seen(), ['dipimpin']);
+	await db.update(s.teams).set({ coachId }).where(eq(s.teams.id, 'merah-tim'));
+	assert.deepEqual(await seen(), ['merah-sesi', 'dipimpin']);
+
+	for (const id of ['bukan-saya', 'biru-sesi']) {
+		await assert.rejects(sheet.load(event('merah-pelatih', { id })), { status: 404 });
+		await assert.rejects(save(event('merah-pelatih', { id })), { status: 404 });
+	}
+	const form = { 'status-merah-anak': 'sakit' };
+	await save(event('merah-pelatih', { form }));
+	const [row] = await db.select().from(s.attendances);
+	assert.deepEqual([row.status, row.recordedBy], ['sakit', 'merah-pelatih']);
+
+	// Halaman pengurus mengarahkan pelatih ke halamannya sendiri, tanpa menjalankan aksinya.
+	for (const { load, actions } of pages) {
+		for (const handler of [load, ...actions]) {
+			await assert.rejects(async () => handler(event('merah-pelatih')), {
+				status: 303,
+				location: '/latihan'
+			});
+		}
+	}
 });

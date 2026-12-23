@@ -8,9 +8,10 @@
 		dates: string[];
 		today: string;
 		now: string;
+		base?: string;
 	}
 
-	let { sessions, dates, today, now }: Props = $props();
+	let { sessions, dates, today, now, base }: Props = $props();
 
 	const days = $derived(
 		dates.map((date) => ({
@@ -40,7 +41,7 @@
 			{:else}
 				<ul class={['divide-y', day.isToday ? 'divide-moss' : 'divide-line']}>
 					{#each day.sessions as session (session.id)}
-						<SessionRow {session} {today} {now} />
+						<SessionRow {session} {today} {now} {base} />
 					{/each}
 				</ul>
 			{/if}

@@ -1,4 +1,4 @@
-import { and, asc, between, eq, lte, sql } from 'drizzle-orm';
+import { and, asc, between, eq, lte, or, sql } from 'drizzle-orm';
 import type { CoachOption, ScheduledSession, TeamOption } from '../schedule.ts';
 import { validateSession, type SessionErrors, type SessionValues } from '../session-form.ts';
 import { athletes, attendances, coaches, teams, trainingSessions } from './db/schema.ts';
@@ -8,7 +8,13 @@ export interface SessionFilter {
 	from: string;
 	to: string;
 	teamId?: string | null;
+	/** Batasi ke sesi yang boleh dilihat pelatih ini. */
+	coachId?: string;
 }
+
+/** Pelatih melihat sesi yang dipimpinnya dan semua sesi kelompok binaannya. */
+const visibleTo = (coachId: string | undefined) =>
+	coachId ? or(eq(trainingSessions.coachId, coachId), eq(teams.coachId, coachId)) : undefined;
 
 function selectSessions(db: Database) {
 	const recorded = db
@@ -58,14 +64,15 @@ function selectSessions(db: Database) {
 export async function listSessions(
 	db: Database,
 	clubId: string,
-	{ from, to, teamId }: SessionFilter
+	{ from, to, teamId, coachId }: SessionFilter
 ): Promise<ScheduledSession[]> {
 	return selectSessions(db)
 		.where(
 			and(
 				eq(trainingSessions.clubId, clubId),
 				between(trainingSessions.date, from, to),
-				teamId ? eq(trainingSessions.teamId, teamId) : undefined
+				teamId ? eq(trainingSessions.teamId, teamId) : undefined,
+				visibleTo(coachId)
 			)
 		)
 		.orderBy(
@@ -79,10 +86,17 @@ export async function listSessions(
 export async function getSession(
 	db: Database,
 	clubId: string,
-	sessionId: string
+	sessionId: string,
+	coachId?: string
 ): Promise<ScheduledSession | undefined> {
 	const [session] = await selectSessions(db)
-		.where(and(eq(trainingSessions.clubId, clubId), eq(trainingSessions.id, sessionId)))
+		.where(
+			and(
+				eq(trainingSessions.clubId, clubId),
+				eq(trainingSessions.id, sessionId),
+				visibleTo(coachId)
+			)
+		)
 		.limit(1);
 	return session;
 }
