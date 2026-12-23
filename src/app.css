@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wght.css';
+@import '@fontsource-variable/archivo/wght-italic.css';
+
+@theme {
+	--font-sans: 'Archivo Variable', system-ui, sans-serif;
+	--color-pine: #10372a;
+	--color-moss: #33594a;
+	--color-mint: #dff1d8;
+	--color-paper: #f5faf2;
+	--color-line: #c3d6c6;
+	--color-ball: #f4c95d;
+	--color-late: #9a3412;
+	--radius-base: 6px;
+}
+
+@layer base {
+	body {
+		@apply bg-paper font-sans text-base text-pine antialiased;
+	}
+	h2[id] {
+		scroll-margin-top: 2rem;
+	}
+	h1,
+	h2 {
+		@apply font-bold tracking-tight italic;
+	}
+	a[href],
+	button:enabled {
+		cursor: pointer;
+	}
+	:focus-visible {
+		outline: 3px solid var(--color-pine);
+		outline-offset: 3px;
+	}
+}

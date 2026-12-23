@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797994661314,
+      "tag": "0000_ringkasan_klub",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797994780389,
+      "tag": "0001_akses_klub",
+      "breakpoints": true
+    }
+  ]
+}

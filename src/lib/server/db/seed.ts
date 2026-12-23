@@ -1,0 +1,103 @@
+import { addDays } from '../../format.ts';
+import * as s from './schema.ts';
+import type { Database } from './types.ts';
+
+export const DEMO_CLUB_ID = 'klub-contoh';
+export const DEMO_ADMIN_ID = 'pengurus-contoh';
+
+/** Mengisi data contoh dengan tanggal relatif terhadap `today`. */
+export async function seedDemo(db: Database, today: string) {
+	const clubId = DEMO_CLUB_ID;
+	await db.transaction(async (tx) => {
+		await tx
+			.insert(s.users)
+			.values({ id: DEMO_ADMIN_ID, name: 'Pengurus Contoh', email: 'pengurus@example.com' });
+		await tx
+			.insert(s.clubs)
+			.values({ id: clubId, name: 'Klub Contoh', sportType: 'futsal', city: 'Kota Contoh' });
+		await tx.insert(s.clubMembers).values({ clubId, userId: DEMO_ADMIN_ID, role: 'admin' });
+		await tx.insert(s.coaches).values([
+			{ id: 'pelatih-a', clubId, name: 'Pelatih A' },
+			{ id: 'pelatih-b', clubId, name: 'Pelatih B' },
+			{ id: 'pelatih-c', clubId, name: 'Pelatih C' }
+		]);
+		const teams = [
+			{ id: 'u10', clubId, name: 'U-10 Futsal', coachId: 'pelatih-a', size: 14 },
+			{ id: 'u13', clubId, name: 'U-13 Futsal', coachId: 'pelatih-b', size: 16 },
+			{ id: 'basket', clubId, name: 'Senior Basket', coachId: 'pelatih-c', size: 12 }
+		];
+		await tx.insert(s.teams).values(teams.map(({ size: _, ...team }) => team));
+		await tx.insert(s.athletes).values(
+			teams.flatMap((team) =>
+				Array.from({ length: team.size }, (_, i) => ({
+					id: `${team.id}-${i + 1}`,
+					clubId,
+					teamId: team.id,
+					fullName: `Anak Contoh ${team.name} ${i + 1}`,
+					birthDate: '2015-01-01',
+					gender: i % 2 ? ('P' as const) : ('L' as const),
+					joinedAt: addDays(today, -200)
+				}))
+			)
+		);
+
+		const session = (
+			id: string,
+			teamId: string,
+			coachId: string,
+			title: string,
+			daysAgo: number,
+			startTime: string,
+			endTime: string,
+			location = 'Lapangan 1'
+		) => ({ id, clubId, teamId, coachId, title, date: addDays(today, -daysAgo), startTime, endTime, location });
+		await tx.insert(s.trainingSessions).values([
+			session('s1', 'u10', 'pelatih-a', 'Passing dan kontrol bola', 0, '07:00', '08:30'),
+			session('s2', 'u13', 'pelatih-b', 'Latihan bertahan', 0, '15:30', '17:00'),
+			session('s3', 'basket', 'pelatih-c', 'Gim internal', 0, '19:00', '21:00', 'GOR utama'),
+			session('p1', 'basket', 'pelatih-c', 'Latihan tembakan', 1, '19:00', '21:00', 'GOR utama'),
+			session('p2', 'u13', 'pelatih-b', 'Latihan menyerang', 2, '15:30', '17:00'),
+			session('p3', 'u10', 'pelatih-a', 'Latihan dribel', 3, '07:00', '08:30'),
+			session('p4', 'basket', 'pelatih-c', 'Latihan fisik', 5, '19:00', '21:00', 'GOR utama')
+		]);
+		const present = [
+			['s1', 'u10', 12, 14],
+			['p1', 'basket', 9, 12],
+			['p2', 'u13', 15, 16],
+			['p3', 'u10', 8, 14],
+			['p4', 'basket', 11, 12]
+		] as const;
+		await tx.insert(s.attendances).values(
+			present.flatMap(([sessionId, teamId, count, total]) =>
+				Array.from({ length: total }, (_, i) => ({
+					sessionId,
+					athleteId: `${teamId}-${i + 1}`,
+					status: i < count ? ('hadir' as const) : ('izin' as const),
+					recordedBy: DEMO_ADMIN_ID
+				}))
+			)
+		);
+
+		const invoice = (athleteId: string, dueInDays: number, amount: number, paidAmount = 0) => {
+			const dueDate = addDays(today, dueInDays);
+			const [periodYear, periodMonth] = dueDate.split('-').map(Number);
+			const status =
+				paidAmount === 0
+					? ('belum_bayar' as const)
+					: paidAmount < amount
+						? ('sebagian' as const)
+						: ('lunas' as const);
+			return { clubId, athleteId, periodMonth, periodYear, amount, paidAmount, dueDate, status };
+		};
+		await tx.insert(s.invoices).values([
+			invoice('u13-1', -43, 150_000),
+			invoice('u10-1', -13, 150_000, 50_000),
+			invoice('basket-1', -13, 200_000),
+			invoice('u10-2', 0, 150_000),
+			invoice('u13-2', 5, 150_000, 100_000),
+			invoice('u13-3', 5, 150_000),
+			invoice('basket-2', 5, 200_000),
+			invoice('u10-3', -13, 150_000, 150_000)
+		]);
+	});
+}
