@@ -34,3 +34,13 @@
 		outline-offset: 3px;
 	}
 }
+
+/* Muncul hanya bila perpindahan halaman lebih lama dari 400ms, supaya tidak berkedip. */
+.slow-only {
+	animation: slow-only 0s 400ms both;
+}
+@keyframes slow-only {
+	from {
+		visibility: hidden;
+	}
+}

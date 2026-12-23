@@ -46,3 +46,33 @@ export function dueLabel(dueDate: string, today: string) {
 	if (late === -1) return 'Jatuh tempo besok';
 	return `Jatuh tempo ${shortDate(dueDate, today)}`;
 }
+
+export const isIsoDate = (value: string) =>
+	/^\d{4}-\d{2}-\d{2}$/.test(value) &&
+	!Number.isNaN(asDate(value).getTime()) &&
+	addDays(value, 0) === value;
+
+/** Senin pada minggu yang memuat tanggal ini. */
+export const weekStart = (iso: string) => addDays(iso, -((asDate(iso).getUTCDay() + 6) % 7));
+
+export const dayName = (iso: string) => formatDate(iso, { weekday: 'long' });
+
+export function weekRange(start: string) {
+	const end = addDays(start, 6);
+	const sameMonth = start.slice(0, 7) === end.slice(0, 7);
+	const sameYear = start.slice(0, 4) === end.slice(0, 4);
+	const from = formatDate(start, {
+		day: 'numeric',
+		month: sameMonth ? undefined : 'long',
+		year: sameYear ? undefined : 'numeric'
+	});
+	return `${from} sampai ${formatDate(end, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+}
+
+export const timeInJakarta = (now = new Date()) =>
+	new Intl.DateTimeFormat('en-GB', {
+		timeZone: 'Asia/Jakarta',
+		hour: '2-digit',
+		minute: '2-digit',
+		hourCycle: 'h23'
+	}).format(now);
