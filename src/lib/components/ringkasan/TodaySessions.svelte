@@ -29,13 +29,18 @@
 						<p>{s.title}</p>
 						<p>{[s.coachName, s.location, `${s.athleteCount} anak`].filter(Boolean).join(', ')}</p>
 					</div>
-					{#if s.attendanceRecorded}
-						<p class="py-1">Sudah diabsen</p>
-					{:else}
-						<p class="justify-self-start rounded-base bg-ball px-3 py-1 font-semibold text-pine">
-							Belum diabsen
-						</p>
-					{/if}
+					<a
+						href="/jadwal/{s.id}/absensi"
+						aria-label="{s.attendanceRecorded ? 'Ubah' : 'Isi'} absensi {s.teamName}, {s.startTime}"
+						class={[
+							'inline-flex min-h-11 items-center justify-self-start font-semibold underline-offset-4',
+							s.attendanceRecorded
+								? 'underline hover:decoration-4 active:decoration-2'
+								: 'rounded-base bg-ball px-4 text-pine hover:underline active:bg-mint'
+						]}
+					>
+						{s.attendanceRecorded ? 'Ubah absensi' : 'Isi absensi'}
+					</a>
 				</li>
 			{/each}
 		</ul>

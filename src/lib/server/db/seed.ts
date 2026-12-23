@@ -5,6 +5,8 @@ import type { Database } from './types.ts';
 export const DEMO_CLUB_ID = 'klub-contoh';
 export const DEMO_ADMIN_ID = 'pengurus-contoh';
 
+const absentStatuses = ['izin', 'sakit', 'alpa'] as const;
+
 /** Mengisi data contoh dengan tanggal relatif terhadap `today`. */
 export async function seedDemo(db: Database, today: string) {
 	const clubId = DEMO_CLUB_ID;
@@ -58,21 +60,37 @@ export async function seedDemo(db: Database, today: string) {
 			session('p1', 'basket', 'pelatih-c', 'Latihan tembakan', 1, '19:00', '21:00', 'GOR utama'),
 			session('p2', 'u13', 'pelatih-b', 'Latihan menyerang', 2, '15:30', '17:00'),
 			session('p3', 'u10', 'pelatih-a', 'Latihan dribel', 3, '07:00', '08:30'),
-			session('p4', 'basket', 'pelatih-c', 'Latihan fisik', 5, '19:00', '21:00', 'GOR utama')
+			session('p4', 'basket', 'pelatih-c', 'Latihan fisik', 5, '19:00', '21:00', 'GOR utama'),
+			// Sengaja belum diabsen, supaya sesi lampau yang terlewat juga bisa dilihat.
+			session('p5', 'u13', 'pelatih-b', 'Latihan umpan panjang', 6, '15:30', '17:00'),
+			session('p6', 'u10', 'pelatih-a', 'Gim kecil', 8, '07:00', '08:30'),
+			session('p7', 'u13', 'pelatih-b', 'Latihan bertahan', 9, '15:30', '17:00'),
+			session('p8', 'basket', 'pelatih-c', 'Latihan tembakan', 12, '19:00', '21:00', 'GOR utama'),
+			session('n1', 'u10', 'pelatih-a', 'Latihan dribel', -2, '07:00', '08:30'),
+			{
+				...session('n2', 'u13', 'pelatih-b', 'Latihan menyerang', -3, '15:30', '17:00'),
+				note: 'Bawa rompi latihan.'
+			},
+			session('n3', 'basket', 'pelatih-c', 'Gim internal', -5, '19:00', '21:00', 'GOR utama'),
+			session('n4', 'u10', 'pelatih-a', 'Passing dan kontrol bola', -7, '07:00', '08:30'),
+			session('n5', 'u13', 'pelatih-b', 'Latihan fisik', -10, '15:30', '17:00')
 		]);
 		const present = [
 			['s1', 'u10', 12, 14],
 			['p1', 'basket', 9, 12],
 			['p2', 'u13', 15, 16],
 			['p3', 'u10', 8, 14],
-			['p4', 'basket', 11, 12]
+			['p4', 'basket', 11, 12],
+			['p6', 'u10', 13, 14],
+			['p7', 'u13', 12, 16],
+			['p8', 'basket', 12, 12]
 		] as const;
 		await tx.insert(s.attendances).values(
 			present.flatMap(([sessionId, teamId, count, total]) =>
 				Array.from({ length: total }, (_, i) => ({
 					sessionId,
 					athleteId: `${teamId}-${i + 1}`,
-					status: i < count ? ('hadir' as const) : ('izin' as const),
+					status: i < count ? ('hadir' as const) : absentStatuses[(i - count) % 3],
 					recordedBy: DEMO_ADMIN_ID
 				}))
 			)
@@ -89,7 +107,9 @@ export async function seedDemo(db: Database, today: string) {
 						: ('lunas' as const);
 			return { clubId, athleteId, periodMonth, periodYear, amount, paidAmount, dueDate, status };
 		};
-		await tx.insert(s.invoices).values([
+		const invoices = await tx
+			.insert(s.invoices)
+			.values([
 			invoice('u13-1', -43, 150_000),
 			invoice('u10-1', -13, 150_000, 50_000),
 			invoice('basket-1', -13, 200_000),
@@ -98,6 +118,18 @@ export async function seedDemo(db: Database, today: string) {
 			invoice('u13-3', 5, 150_000),
 			invoice('basket-2', 5, 200_000),
 			invoice('u10-3', -13, 150_000, 150_000)
-		]);
+			])
+			.returning();
+		await tx.insert(s.payments).values(
+			invoices
+				.filter((i) => i.paidAmount > 0)
+				.map((i) => ({
+					invoiceId: i.id,
+					amount: i.paidAmount,
+					paidAt: addDays(today, -4),
+					method: 'transfer' as const,
+					recordedBy: DEMO_ADMIN_ID
+				}))
+		);
 	});
 }

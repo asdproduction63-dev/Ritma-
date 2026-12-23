@@ -170,10 +170,39 @@ export const invoices = pgTable(
 	},
 	(t) => [
 		index('invoices_club_status_due_idx').on(t.clubId, t.status, t.dueDate),
-		index('invoices_athlete_idx').on(t.athleteId),
+		// Mencegah tagihan dobel, termasuk saat dua pengurus menyimpan bersamaan.
+		uniqueIndex('invoices_athlete_period_idx').on(t.athleteId, t.periodYear, t.periodMonth),
 		check('invoices_month_check', sql`${t.periodMonth} between 1 and 12`),
-		check('invoices_amount_check', sql`${t.amount} >= 0 and ${t.paidAmount} >= 0`),
-		check('invoices_status_check', sql`${t.status} in ('belum_bayar', 'sebagian', 'lunas')`)
+		check('invoices_amount_check', sql`${t.paidAmount} between 0 and ${t.amount}`),
+		// Rumusnya sama dengan `statusFor` di billing.ts.
+		check(
+			'invoices_status_check',
+			sql`${t.status} = case when ${t.paidAmount} >= ${t.amount} then 'lunas' when ${t.paidAmount} > 0 then 'sebagian' else 'belum_bayar' end`
+		)
+	]
+);
+
+/** Setiap perubahan di sini harus ikut memperbarui `paidAmount` dan `status` tagihannya dalam satu transaksi. */
+export const payments = pgTable(
+	'payments',
+	{
+		id: id(),
+		// Tagihan yang sudah menerima uang tidak bisa dihapus begitu saja.
+		invoiceId: text()
+			.notNull()
+			.references(() => invoices.id),
+		amount: integer().notNull(),
+		paidAt: date({ mode: 'string' }).notNull(),
+		method: text({ enum: ['tunai', 'transfer'] }).notNull(),
+		proofUrl: text(),
+		recordedBy: text().references(() => users.id, { onDelete: 'set null' }),
+		note: text(),
+		createdAt: createdAt()
+	},
+	(t) => [
+		index('payments_invoice_idx').on(t.invoiceId),
+		check('payments_amount_check', sql`${t.amount} > 0`),
+		check('payments_method_check', sql`${t.method} in ('tunai', 'transfer')`)
 	]
 );
 

@@ -28,11 +28,31 @@ type Handler = (event: object) => Promise<Response>;
 const handlers = await Promise.all(
 	routes.map(async (file) => ({
 		file,
-		GET: (await import(pathToFileURL(file).href)).GET as Handler
+		...((await import(pathToFileURL(file).href)) as { GET?: Handler; POST?: Handler; PUT?: Handler; PATCH?: Handler })
 	}))
 );
-const call = (GET: Handler, userId: string | null, clubId: string) =>
-	GET({ locals: { userId }, params: { clubId } });
+const call = (
+	GET: Handler,
+	userId: string | null,
+	clubId: string,
+	{ sessionId = `${clubId}-sesi`, invoiceId = `${clubId}-tagihan`, search = '', body = '{}' } = {}
+) =>
+	GET({
+		locals: { userId },
+		params: { clubId, sessionId, invoiceId },
+		url: new URL(`http://localhost/${search}`),
+		request: new Request('http://localhost/', { method: 'POST', body })
+	});
+const handlerFor = (path: string) => {
+	const found = handlers.find(({ file }) => file.replaceAll('\\', '/').endsWith(path));
+	assert.ok(found, path);
+	return found;
+};
+const getterFor = (path: string) => {
+	const { GET } = handlerFor(path);
+	assert.ok(GET, path);
+	return GET;
+};
 
 before(async () => {
 	const date = todayInJakarta();
@@ -81,12 +101,12 @@ before(async () => {
 	]);
 });
 
-test('semua endpoint ringkasan ikut diuji', () => assert.equal(routes.length, 5));
+test('semua endpoint klub ikut diuji', () => assert.equal(routes.length, 12));
 
-for (const { file, GET } of handlers) {
+for (const { file, GET, POST, PUT, PATCH } of handlers) {
 	const name = file.replaceAll('\\', '/').split('[clubId]/')[1];
 
-	test(`${name}: pengurus hanya menerima data klubnya`, async () => {
+	if (GET) test(`${name}: pengurus hanya menerima data klubnya`, async () => {
 		for (const [club, other] of [['merah', 'biru'], ['biru', 'merah']]) {
 			const body = await (await call(GET, `${club}-admin`, club)).text();
 			assert.match(body, new RegExp(`${club}-`));
@@ -94,11 +114,117 @@ for (const { file, GET } of handlers) {
 		}
 	});
 
-	test(`${name}: menolak tamu, orang luar, serta pelatih dan orang tua`, async () => {
-		await assert.rejects(call(GET, null, 'merah'), { status: 401 });
-		await assert.rejects(call(GET, 'biru-admin', 'merah'), { status: 404 });
-		await assert.rejects(call(GET, 'merah-admin', 'biru'), { status: 404 });
-		await assert.rejects(call(GET, 'merah-admin', 'tidak-ada'), { status: 404 });
-		await assert.rejects(call(GET, 'merah-admin', "merah' or '1'='1"), { status: 404 });
+	for (const [method, handler] of Object.entries({ GET, POST, PUT, PATCH })) {
+		if (!handler) continue;
+		test(`${method} ${name}: menolak tamu, orang luar, serta pelatih dan orang tua`, async () => {
+			await assert.rejects(call(handler, null, 'merah'), { status: 401 });
+			await assert.rejects(call(handler, 'biru-admin', 'merah'), { status: 404 });
+			await assert.rejects(call(handler, 'merah-admin', 'biru'), { status: 404 });
+			await assert.rejects(call(handler, 'merah-admin', 'tidak-ada'), { status: 404 });
+			await assert.rejects(call(handler, 'merah-admin', "merah' or '1'='1"), { status: 404 });
+		});
+	}
+}
+
+for (const path of ['', 'absensi/', 'ringkasan/']) {
+	test(`detail jadwal ${path}: sesi klub lain tidak ditemukan`, async () => {
+		const GET = getterFor(`jadwal/[sessionId]/${path}+server.ts`);
+		await assert.rejects(call(GET, 'merah-admin', 'merah', { sessionId: 'biru-sesi' }), {
+			status: 404
+		});
 	});
 }
+
+test('daftar jadwal: tanggal yang salah ditolak', async () => {
+	const GET = getterFor('jadwal/+server.ts');
+	for (const search of [
+		'?dari=besok',
+		'?dari=2026-02-30',
+		'?dari=2026-12-02&sampai=2026-12-01',
+		'?dari=2026-01-01&sampai=2026-12-31'
+	]) {
+		await assert.rejects(call(GET, 'merah-admin', 'merah', { search }), { status: 400 }, search);
+	}
+	const other = await call(GET, 'merah-admin', 'merah', { search: '?kelompok=biru-tim' });
+	assert.deepEqual(await other.json(), []);
+});
+
+test('membuat jadwal lewat API', async () => {
+	const { POST } = handlerFor('jadwal/+server.ts');
+	assert.ok(POST);
+	const send = (body: string) => call(POST, 'merah-admin', 'merah', { body });
+	const input = {
+		teamId: 'merah-tim',
+		title: 'Baru',
+		date: '2030-01-01',
+		startTime: '07:00',
+		endTime: '08:00'
+	};
+	const created = await send(JSON.stringify(input));
+	assert.equal(created.status, 201);
+	assert.equal((await created.json()).title, 'Baru');
+	const foreign = await send(JSON.stringify({ ...input, teamId: 'biru-tim' }));
+	assert.equal(foreign.status, 400);
+	assert.ok((await foreign.json()).errors.teamId);
+	assert.equal((await send('null')).status, 400);
+	await assert.rejects(send('bukan json'), { status: 400 });
+});
+
+test('menyimpan absensi lewat API', async () => {
+	const { PUT } = handlerFor('absensi/+server.ts');
+	assert.ok(PUT);
+	const send = (records: unknown, sessionId = 'merah-sesi') =>
+		call(PUT, 'merah-admin', 'merah', { sessionId, body: JSON.stringify({ records }) });
+	const saved = await send({ 'merah-anak': 'izin', 'biru-anak': 'hadir' });
+	assert.deepEqual((await saved.json()).records, { 'merah-anak': 'izin' });
+	for (const bad of [{}, null, 'x', { 'merah-anak': 'bolos' }]) {
+		const response = await send(bad);
+		assert.equal(response.status, 400);
+		assert.deepEqual((await response.json()).missing, ['merah-anak']);
+	}
+	await assert.rejects(send({ 'biru-anak': 'alpa' }, 'biru-sesi'), { status: 404 });
+});
+
+test('membuat tagihan lewat API: semua anak klub sendiri, anak klub lain ditolak', async () => {
+	const { POST } = handlerFor('tagihan/+server.ts');
+	assert.ok(POST);
+	const send = (body: object) =>
+		call(POST, 'merah-admin', 'merah', { body: JSON.stringify(body) });
+	const period = todayInJakarta().slice(0, 7);
+	const input = { period, defaultAmount: 150000, dueDate: `${period}-10` };
+	assert.equal((await send({ ...input, selected: ['biru-anak'] })).status, 400);
+	assert.equal((await send({})).status, 400);
+	const created = await send(input);
+	assert.deepEqual([created.status, await created.json()], [201, { created: 1 }]);
+});
+
+test('mengubah nominal lewat API: tagihan klub lain tidak ditemukan', async () => {
+	const { PATCH } = handlerFor('tagihan/[invoiceId]/+server.ts');
+	assert.ok(PATCH);
+	const send = (amount: unknown, invoiceId = 'merah-tagihan') =>
+		call(PATCH, 'merah-admin', 'merah', { invoiceId, body: JSON.stringify({ amount }) });
+	assert.equal((await (await send(2500)).json()).amount, 2500);
+	assert.equal((await send(null)).status, 400);
+	await assert.rejects(send(1, 'biru-tagihan'), { status: 404 });
+});
+
+test('detail tagihan klub lain tidak ditemukan', async () => {
+	const GET = getterFor('tagihan/[invoiceId]/+server.ts');
+	await assert.rejects(call(GET, 'merah-admin', 'merah', { invoiceId: 'biru-tagihan' }), {
+		status: 404
+	});
+});
+
+test('mencatat pembayaran lewat API', async () => {
+	const { POST } = handlerFor('pembayaran/+server.ts');
+	assert.ok(POST);
+	const body = JSON.stringify({ amount: 400, paidAt: todayInJakarta(), method: 'tunai' });
+	const send = (invoiceId: string, text = body) =>
+		call(POST, 'merah-admin', 'merah', { invoiceId, body: text });
+	const saved = await send('merah-tagihan');
+	assert.equal(saved.status, 201);
+	const invoice = await saved.json();
+	assert.deepEqual([invoice.paidAmount, invoice.status], [400, 'sebagian']);
+	assert.equal((await send('merah-tagihan', '{}')).status, 400);
+	await assert.rejects(send('biru-tagihan'), { status: 404 });
+});

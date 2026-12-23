@@ -2,20 +2,21 @@ import { timeInJakarta, todayInJakarta } from '#lib/format.ts';
 import { parseScheduleQuery, scheduleDates } from '#lib/schedule.ts';
 import { withForcedState } from '#lib/server/forced-state.ts';
 import { requireAdminClub } from '#lib/server/guard.ts';
-import { mockSchedule, mockTeams } from '#lib/server/schedule-mock.ts';
+import { getTeamOptions, listSessions } from '#lib/server/jadwal.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-	await requireAdminClub(locals);
+	const { db, club } = await requireAdminClub(locals);
 	const today = todayInJakarta();
 	const parsed = parseScheduleQuery(url.searchParams, today);
-	const teams = mockTeams;
+	const teams = await getTeamOptions(db, club.id);
 	const query = {
 		...parsed,
 		teamId: teams.some((t) => t.id === parsed.teamId) ? parsed.teamId : null
 	};
+	const dates = scheduleDates(query);
 	const sessions = withForcedState(url, [], () =>
-		mockSchedule(scheduleDates(query), query.teamId, today)
+		listSessions(db, club.id, { from: dates[0], to: dates[dates.length - 1], teamId: query.teamId })
 	);
 	// Mencegah unhandled rejection sebelum SvelteKit mengalirkan promise ini ke halaman.
 	sessions.catch(() => {});

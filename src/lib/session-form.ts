@@ -57,6 +57,15 @@ export function readSessionValues(form: FormData): SessionValues {
 	return Object.fromEntries(sessionFields.map((name) => [name, read(name)])) as SessionValues;
 }
 
+/** Isi JSON dari API. Nilai yang bukan teks dianggap kosong. */
+export function sessionValuesFromJson(body: unknown): SessionValues {
+	const source = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
+	const read = (value: unknown) => (typeof value === 'string' ? value : '');
+	return Object.fromEntries(
+		sessionFields.map((name) => [name, read(source[name])])
+	) as SessionValues;
+}
+
 export function validateSession(
 	values: SessionValues
 ): { data: SessionInput; errors: null } | { data: null; errors: SessionErrors } {

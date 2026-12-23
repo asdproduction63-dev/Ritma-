@@ -7,8 +7,6 @@
 	import {
 		paymentFields,
 		paymentMethods,
-		proofTypes,
-		readProof,
 		validatePayment,
 		type PaymentErrors,
 		type PaymentValues
@@ -42,7 +40,7 @@
 	const left = $derived(remaining - amount);
 
 	const check = () =>
-		validatePayment(values, readProof(new FormData(form)), { remaining, today }).errors ?? {};
+		validatePayment(values, { remaining, today }).errors ?? {};
 
 	function recheck() {
 		if (attempted) errors = check();
@@ -88,7 +86,6 @@
 <form
 	bind:this={form}
 	method="post"
-	enctype="multipart/form-data"
 	novalidate
 	class="mt-4 max-w-2xl"
 	oninput={recheck}
@@ -150,18 +147,6 @@
 				<p id="method-galat" class="mt-1 font-semibold text-late">{errors.method}</p>
 			{/if}
 		</fieldset>
-		<div class="sm:col-span-2">
-			<FormField name="proof" label="Foto atau PDF bukti, paling besar 5 MB" optional error={errors.proof}>
-				{#snippet children(control)}
-					<input
-						{...control}
-						type="file"
-						accept={proofTypes.join(',')}
-						class="{control.class} cursor-pointer file:mr-4 file:cursor-pointer file:border-0 file:bg-transparent file:font-semibold file:underline"
-					/>
-				{/snippet}
-			</FormField>
-		</div>
 		<div class="sm:col-span-2">
 			<FormField name="note" label="Catatan" optional error={errors.note}>
 				{#snippet children(control)}

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
+import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import { statusFor } from '../../billing.ts';
 import * as s from './schema.ts';
 
 const client = new PGlite();
@@ -73,6 +75,47 @@ test('database menolak nilai di luar aturan', async () => {
 	}
 });
 
+test('tagihan: satu per anak per bulan, pembayaran tidak melebihi nominal', async () => {
+	const invoice = { clubId, athleteId, periodYear: 2025, periodMonth: 3, amount: 100, dueDate: '2025-03-10' };
+	await db.insert(s.invoices).values(invoice);
+	await assert.rejects(db.insert(s.invoices).values(invoice), sqlState('23505'));
+	await db.insert(s.invoices).values({ ...invoice, periodMonth: 4, paidAmount: 100, status: 'lunas' });
+	await assert.rejects(
+		db.insert(s.invoices).values({ ...invoice, periodMonth: 5, paidAmount: 101, status: 'lunas' }),
+		sqlState('23514')
+	);
+});
+
 test('anak yang punya tagihan tidak bisa terhapus', async () => {
 	await assert.rejects(db.delete(s.athletes), sqlState('23503'));
+});
+
+test('pembayaran: nominal dan cara bayar diperiksa, tagihan yang sudah dibayar tidak bisa dihapus', async () => {
+	const [invoice] = await db
+		.insert(s.invoices)
+		.values({ clubId, athleteId, periodYear: 2024, periodMonth: 1, amount: 100, dueDate: '2024-01-10' })
+		.returning();
+	const payment = { invoiceId: invoice.id, amount: 50, paidAt: '2024-01-09', method: 'tunai' } as const;
+	await assert.rejects(db.insert(s.payments).values({ ...payment, amount: 0 }), sqlState('23514'));
+	await assert.rejects(
+		db.insert(s.payments).values({ ...payment, method: 'cek' as 'tunai' }),
+		sqlState('23514')
+	);
+	const [saved] = await db.insert(s.payments).values(payment).returning();
+	assert.deepEqual([saved.paidAt, saved.proofUrl, saved.note], ['2024-01-09', null, null]);
+	await assert.rejects(db.delete(s.invoices).where(eq(s.invoices.id, invoice.id)), sqlState('23503'));
+});
+
+test('status tagihan harus sesuai jumlah yang dibayar, sama dengan rumus statusFor', async () => {
+	const statuses = ['belum_bayar', 'sebagian', 'lunas'] as const;
+	const invoice = { clubId, athleteId, periodYear: 2023, amount: 100, dueDate: '2023-01-10' };
+	for (const [i, paidAmount] of [0, 1, 99, 100].entries()) {
+		for (const status of statuses) {
+			const insert = db
+				.insert(s.invoices)
+				.values({ ...invoice, periodMonth: i + 1, paidAmount, status });
+			if (status === statusFor(100, paidAmount)) await insert;
+			else await assert.rejects(insert, sqlState('23514'), `${paidAmount} ${status}`);
+		}
+	}
 });

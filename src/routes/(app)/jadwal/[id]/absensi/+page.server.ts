@@ -1,35 +1,30 @@
 import { error, fail } from '@sveltejs/kit';
 import { missingAthletes, readAttendance } from '#lib/attendance.ts';
 import { todayInJakarta } from '#lib/format.ts';
+import { getAttendanceSheet, saveAttendance } from '#lib/server/absensi.ts';
 import { requireAdminClub } from '#lib/server/guard.ts';
-import { mockAttendanceSheet, mockSaveAttendance } from '#lib/server/schedule-mock.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-function findSheet(id: string, today: string) {
-	const sheet = mockAttendanceSheet(id, today);
+async function findSheet(locals: App.Locals, sessionId: string) {
+	const { db, club } = await requireAdminClub(locals);
+	const sheet = await getAttendanceSheet(db, club.id, sessionId);
 	if (!sheet) error(404, 'Sesi latihan ini tidak ditemukan.');
-	return sheet;
+	return { db, sheet };
 }
 
 export const load: PageServerLoad = async ({ locals, params }) => {
-	await requireAdminClub(locals);
-	const today = todayInJakarta();
-	return { today, sheet: findSheet(params.id, today) };
+	const { sheet } = await findSheet(locals, params.id);
+	return { today: todayInJakarta(), sheet };
 };
 
 export const actions: Actions = {
 	default: async ({ locals, params, request }) => {
-		await requireAdminClub(locals);
-		const today = todayInJakarta();
-		const { session, athletes } = findSheet(params.id, today);
-		if (session.date > today) error(400, 'Absensi baru bisa diisi pada hari latihannya.');
-
-		const ids = athletes.map((a) => a.id);
+		const { db, sheet } = await findSheet(locals, params.id);
+		const ids = sheet.athletes.map((a) => a.id);
 		const records = readAttendance(await request.formData(), ids);
+		const result = await saveAttendance(db, locals.userId, sheet, records, todayInJakarta());
+		if (result === 'belum-harinya') error(400, 'Absensi baru bisa diisi pada hari latihannya.');
 		const missing = missingAthletes(records, ids);
-		if (missing.length > 0) return fail(400, { records, missing });
-
-		mockSaveAttendance(params.id, records);
-		return { records, missing: [] };
+		return result === 'tersimpan' ? { records, missing } : fail(400, { records, missing });
 	}
 };

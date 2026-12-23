@@ -1,0 +1,2 @@
+ALTER TABLE "invoices" DROP CONSTRAINT "invoices_status_check";--> statement-breakpoint
+ALTER TABLE "invoices" ADD CONSTRAINT "invoices_status_check" CHECK ("invoices"."status" = case when "invoices"."paid_amount" >= "invoices"."amount" then 'lunas' when "invoices"."paid_amount" > 0 then 'sebagian' else 'belum_bayar' end);

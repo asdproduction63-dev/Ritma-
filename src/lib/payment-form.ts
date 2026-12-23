@@ -23,23 +23,8 @@ export interface PaymentValues {
 }
 
 /** Urutan sama dengan urutan kolom di layar, dipakai untuk memfokuskan kesalahan pertama. */
-export const paymentFields = ['amount', 'paidAt', 'method', 'proof', 'note'] as const;
+export const paymentFields = ['amount', 'paidAt', 'method', 'note'] as const;
 export type PaymentErrors = Partial<Record<(typeof paymentFields)[number], string>>;
-
-export const proofTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
-export const MAX_PROOF_BYTES = 5 * 1024 * 1024;
-
-export function proofError(file: Pick<File, 'size' | 'type'> | null): string | undefined {
-	if (!file) return;
-	if (!proofTypes.includes(file.type)) return 'Bukti harus berupa foto (JPG, PNG, WebP) atau PDF.';
-	if (file.size > MAX_PROOF_BYTES) return 'Ukuran bukti paling besar 5 MB.';
-}
-
-/** Browser mengirim berkas kosong tanpa nama bila tidak ada yang dipilih. */
-export function readProof(form: FormData): File | null {
-	const file = form.get('proof');
-	return file instanceof File && file.size > 0 ? file : null;
-}
 
 export function readPayment(form: FormData): PaymentValues {
 	const read = (name: string) => {
@@ -54,9 +39,21 @@ export function readPayment(form: FormData): PaymentValues {
 	};
 }
 
+/** Isi JSON dari API. Nominal boleh angka atau teks. */
+export function paymentFromJson(body: unknown): PaymentValues {
+	const source = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
+	const text = (value: unknown) =>
+		typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+	return {
+		amount: text(source.amount),
+		paidAt: text(source.paidAt),
+		method: text(source.method),
+		note: text(source.note)
+	};
+}
+
 export function validatePayment(
 	values: PaymentValues,
-	proof: Pick<File, 'size' | 'type'> | null,
 	{ remaining, today }: { remaining: number; today: string }
 ): { data: NewPayment; errors: null } | { data: null; errors: PaymentErrors } {
 	const errors: PaymentErrors = {};
@@ -72,8 +69,6 @@ export function validatePayment(
 	if (!isIsoDate(values.paidAt)) errors.paidAt = 'Pilih tanggal pembayaran.';
 	else if (values.paidAt > today) errors.paidAt = 'Tanggal pembayaran tidak boleh setelah hari ini.';
 	if (!method) errors.method = 'Pilih cara bayar.';
-	const badProof = proofError(proof);
-	if (badProof) errors.proof = badProof;
 	if (note.length > 500) errors.note = 'Catatan paling panjang 500 huruf.';
 
 	if (Object.keys(errors).length > 0 || amount === null || !method) return { data: null, errors };

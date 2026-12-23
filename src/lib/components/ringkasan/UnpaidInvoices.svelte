@@ -22,7 +22,12 @@
 			{#each shown as i (i.id)}
 				<li class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3">
 					<div>
-						<p class="font-semibold">{i.athleteName}</p>
+						<a
+							href="/tagihan/{i.id}"
+							class="inline-flex min-h-11 items-center font-semibold underline underline-offset-4 hover:decoration-4 active:decoration-2"
+						>
+							{i.athleteName}
+						</a>
 						<p class="text-moss">{i.teamName ? `${i.teamName}, ` : ''}SPP {monthYear(i.periodMonth, i.periodYear)}</p>
 					</div>
 					<div class="sm:text-right">

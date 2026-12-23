@@ -121,3 +121,31 @@ export function readInvoiceDraft(form: FormData): InvoiceDraft {
 		selected: form.getAll('anak').filter((v): v is string => typeof v === 'string')
 	};
 }
+
+/** Bulan yang bisa ditagih: bulan lalu sampai tiga bulan ke depan. */
+export function invoicePeriods(today: string) {
+	const [year, month] = today.split('-').map(Number);
+	return Array.from({ length: 5 }, (_, i) =>
+		new Date(Date.UTC(year, month - 2 + i, 1)).toISOString().slice(0, 7)
+	);
+}
+
+/** Isi JSON dari API. `selected` yang tidak dikirim menjadi null. */
+export function invoiceDraftFromJson(body: unknown) {
+	const source = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
+	const text = (value: unknown) =>
+		typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+	return {
+		period: text(source.period),
+		teamId: text(source.teamId),
+		defaultAmount: text(source.defaultAmount),
+		dueDate: text(source.dueDate),
+		amounts: Object.fromEntries(
+			Object.entries(source.amounts ?? {}).map(([id, amount]) => [id, text(amount)])
+		),
+		selected:
+			source.selected === undefined
+				? null
+				: (Array.isArray(source.selected) ? source.selected : []).map(text)
+	};
+}
