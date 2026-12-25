@@ -119,3 +119,39 @@ test('status tagihan harus sesuai jumlah yang dibayar, sama dengan rumus statusF
 		}
 	}
 });
+
+test('rapor: satu per anak per bulan, satu nilai 1 sampai 5 per aspek, nilai ikut terhapus', async () => {
+	const report = { clubId, athleteId, periodYear: 2026, periodMonth: 12, level: 'Level 1' };
+	const [{ id: assessmentId }] = await db.insert(s.assessments).values(report).returning();
+	await assert.rejects(db.insert(s.assessments).values(report), sqlState('23505'));
+	await assert.rejects(
+		db.insert(s.assessments).values({ ...report, periodMonth: 13 }),
+		sqlState('23514')
+	);
+	const item = { assessmentId, aspect: 'teknik', score: 5 };
+	await db.insert(s.assessmentItems).values(item);
+	await assert.rejects(db.insert(s.assessmentItems).values(item), sqlState('23505'));
+	for (const score of [0, 6]) {
+		await assert.rejects(
+			db.insert(s.assessmentItems).values({ ...item, aspect: 'disiplin', score }),
+			sqlState('23514')
+		);
+	}
+	await db.delete(s.assessments).where(eq(s.assessments.id, assessmentId));
+	assert.equal(await db.$count(s.assessmentItems), 0);
+});
+
+test('undangan orang tua: satu per wali, ikut terhapus bersama walinya', async () => {
+	const [{ id: guardianId }] = await db
+		.insert(s.athleteGuardians)
+		.values({ athleteId, name: 'Wali Uji', relation: 'wali' })
+		.returning();
+	const invitation = { guardianId, tokenHash: 'a', expiresAt: new Date() };
+	await db.insert(s.guardianInvitations).values(invitation);
+	await assert.rejects(
+		db.insert(s.guardianInvitations).values({ ...invitation, tokenHash: 'b' }),
+		sqlState('23505')
+	);
+	await db.delete(s.athleteGuardians).where(eq(s.athleteGuardians.id, guardianId));
+	assert.equal(await db.$count(s.guardianInvitations), 0);
+});

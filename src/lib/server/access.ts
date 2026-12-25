@@ -89,3 +89,28 @@ export async function findAdminClub(db: Database, userId: string) {
 		.limit(1);
 	return club;
 }
+
+/**
+ * Klub anak ini bila pengguna boleh membaca rapornya: pengurus klub, pelatih yang sekarang
+ * membina kelompoknya, atau orang tua yang tertaut. Undefined untuk semua yang lain.
+ */
+export async function findReportClub(db: Database, userId: string, athleteId: string) {
+	const [athlete] = await db
+		.select({
+			clubId: athletes.clubId,
+			status: athletes.status,
+			coachId: teams.coachId,
+			teamActive: teams.isActive
+		})
+		.from(athletes)
+		.leftJoin(teams, eq(teams.id, athletes.teamId))
+		.where(eq(athletes.id, athleteId));
+	if (!athlete) return undefined;
+	const { clubId, status, coachId, teamActive } = athlete;
+	if (await isClubAdmin(db, userId, clubId)) return clubId;
+	if (coachId && teamActive && status === 'aktif') {
+		if ((await findCoach(db, userId))?.id === coachId) return clubId;
+	}
+	const children = await findChildren(db, userId);
+	return children.some((c) => c.id === athleteId) ? clubId : undefined;
+}

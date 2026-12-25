@@ -3,6 +3,7 @@ import { globSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { before, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { eq } from 'drizzle-orm';
 import { todayInJakarta } from '../format.ts';
 import { openLocalDatabase } from './db/local.ts';
 import * as s from './db/schema.ts';
@@ -35,11 +36,11 @@ const call = (
 	GET: Handler,
 	userId: string | null,
 	clubId: string,
-	{ sessionId = `${clubId}-sesi`, invoiceId = `${clubId}-tagihan`, search = '', body = '{}' } = {}
+	{ sessionId = `${clubId}-sesi`, invoiceId = `${clubId}-tagihan`, athleteId = `${clubId}-anak`, search = '', body = '{}' } = {}
 ) =>
 	GET({
 		locals: { userId },
-		params: { clubId, sessionId, invoiceId },
+		params: { clubId, sessionId, invoiceId, athleteId },
 		url: new URL(`http://localhost/${search}`),
 		request: new Request('http://localhost/', { method: 'POST', body })
 	});
@@ -101,7 +102,7 @@ before(async () => {
 	]);
 });
 
-test('semua endpoint klub ikut diuji', () => assert.equal(routes.length, 12));
+test('semua endpoint klub ikut diuji', () => assert.equal(routes.length, 14));
 
 for (const { file, GET, POST, PUT, PATCH } of handlers) {
 	const name = file.replaceAll('\\', '/').split('[clubId]/')[1];
@@ -227,4 +228,49 @@ test('mencatat pembayaran lewat API', async () => {
 	assert.deepEqual([invoice.paidAmount, invoice.status], [400, 'sebagian']);
 	assert.equal((await send('merah-tagihan', '{}')).status, 400);
 	await assert.rejects(send('biru-tagihan'), { status: 404 });
+});
+
+test('menyimpan rapor lewat API', async () => {
+	const { PUT } = handlerFor('rapor/[athleteId]/+server.ts');
+	assert.ok(PUT);
+	const scores = { teknik: 4, kebugaran: 3, 'kerja-sama': 5, disiplin: 4 };
+	const send = (body: unknown, options = {}) =>
+		call(PUT, 'merah-admin', 'merah', { body: JSON.stringify(body), ...options });
+	const saved = await (await send({ scores, level: 'Level 2', note: ' Bagus ' })).json();
+	assert.deepEqual([saved.scores, saved.level, saved.note, saved.filled], [scores, 'Level 2', 'Bagus', true]);
+	const refused = await send({ scores: { ...scores, teknik: 6 }, level: 'Level 9' });
+	assert.equal(refused.status, 400);
+	const { errors } = await refused.json();
+	assert.deepEqual([errors.scores, Boolean(errors.level), errors.note], [['teknik'], true, null]);
+	assert.equal((await send(null)).status, 400);
+	await assert.rejects(send({}, { search: '?bulan=2999-01' }), { status: 400 });
+	await assert.rejects(send({}, { athleteId: 'biru-anak' }), { status: 404 });
+});
+
+test('riwayat rapor lewat API: isi lengkap, terbaru dulu, anak klub lain tidak ditemukan', async () => {
+	const { PUT } = handlerFor('rapor/[athleteId]/+server.ts');
+	assert.ok(PUT);
+	const [year, month] = todayInJakarta().split('-').map(Number);
+	const thisMonth = todayInJakarta().slice(0, 7);
+	const lastMonth = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 7);
+	await db.update(s.athletes).set({ joinedAt: '2020-01-01' }).where(eq(s.athletes.id, 'merah-anak'));
+	const scores = { teknik: 1, kebugaran: 2, 'kerja-sama': 3, disiplin: 4 };
+	const body = JSON.stringify({ scores, level: 'Level 1', note: 'Lama' });
+	for (const bulan of [thisMonth, lastMonth]) {
+		const saved = await call(PUT, 'merah-admin', 'merah', { body, search: `?bulan=${bulan}` });
+		assert.equal(saved.status, 200);
+	}
+	const GET = getterFor('rapor/[athleteId]/riwayat/+server.ts');
+	const { reports } = await (await call(GET, 'merah-admin', 'merah')).json();
+	assert.deepEqual(reports.map((r: { period: string }) => r.period), [thisMonth, lastMonth]);
+	assert.deepEqual(reports[1], {
+		period: lastMonth,
+		level: 'Level 1',
+		scores,
+		average: 2.5,
+		note: 'Lama'
+	});
+	await assert.rejects(call(GET, 'merah-admin', 'merah', { athleteId: 'biru-anak' }), {
+		status: 404
+	});
 });

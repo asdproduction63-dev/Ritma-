@@ -1,29 +1,14 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import InviteLink from '#lib/components/anggota/InviteLink.svelte';
 	import { longDate, todayInJakarta } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	const account = $derived(data.account);
 	const link = $derived(form?.link);
-	const message = $derived(
-		`Halo ${account.name}, Anda diundang menjadi pelatih di ${data.clubName} lewat aplikasi Ritma. Buka tautan ini untuk membuat akun: ${link}`
-	);
-	const phone = $derived((account.phone ?? '').replace(/\D/g, '').replace(/^0/, '62'));
-	const whatsapp = $derived(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`);
-
-	let copied = $state<'ya' | 'gagal' | null>(null);
-	async function copy() {
-		copied = await navigator.clipboard.writeText(link ?? '').then(
-			() => 'ya' as const,
-			() => 'gagal' as const
-		);
-	}
-
 	const solid =
 		'inline-flex min-h-11 items-center rounded-base bg-pine px-5 font-semibold text-mint hover:bg-moss active:bg-pine';
-	const outlined =
-		'inline-flex min-h-11 items-center rounded-base border-2 border-pine px-4 font-semibold hover:bg-mint active:bg-line';
 </script>
 
 <svelte:head><title>Akun pelatih | Ritma</title></svelte:head>
@@ -60,31 +45,14 @@
 	{:else if !account.isActive}
 		<p>Pelatih ini nonaktif. Ubah statusnya menjadi aktif dulu sebelum mengundangnya.</p>
 	{:else if link}
-		<p role="status" class="rounded-base bg-mint px-4 py-3 font-semibold">
-			Tautan undangan sudah jadi. Kirim sekarang, karena tautan ini hanya ditampilkan sekali.
-		</p>
-		<label for="tautan" class="mt-6 block text-base font-semibold">Tautan undangan</label>
-		<input
-			id="tautan"
-			readonly
-			value={link}
-			onfocus={(e) => e.currentTarget.select()}
-			class="mt-1 block min-h-11 w-full rounded-base border-2 border-pine bg-white px-3 text-base"
-		/>
-		<div class="mt-4 flex flex-wrap gap-4 text-base">
-			<a href={whatsapp} target="_blank" rel="noopener noreferrer" class={solid}>
-				Kirim lewat WhatsApp
-			</a>
-			<button type="button" onclick={copy} class={outlined}>Salin tautan</button>
+		<div class="text-base">
+			<InviteLink
+				{link}
+				phone={account.phone}
+				message="Halo {account.name}, Anda diundang menjadi pelatih di {data.clubName} lewat aplikasi Ritma. Buka tautan ini untuk membuat akun:"
+				warning="siapa pun yang membukanya lebih dulu akan menjadi pelatih ini."
+			/>
 		</div>
-		<p role="status" class="mt-3 text-base font-semibold empty:hidden">
-			{#if copied === 'ya'}Tautan tersalin.{:else if copied === 'gagal'}Tidak bisa menyalin otomatis.
-				Pilih tautannya, lalu salin sendiri.{/if}
-		</p>
-		<p class="mt-6 text-base">
-			Berlaku 7 hari dan hanya untuk satu orang. Jangan bagikan ke grup, karena siapa pun yang
-			membukanya lebih dulu akan menjadi pelatih ini.
-		</p>
 	{:else}
 		<p>
 			Buat tautan undangan, lalu kirim ke pelatih. Dari tautan itu pelatih membuat akunnya sendiri.

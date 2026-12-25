@@ -21,6 +21,7 @@
 			<a href={data.reportHref} class={reportLink}>Buka rapor bulan ini</a>
 		{/if}
 		<a href={data.historyHref} class={reportLink}>Riwayat rapor</a>
+		<a href={data.accountHref} class={reportLink}>Akun orang tua</a>
 	</div>
 	<p class="w-full text-moss">Level berubah saat rapor diisi.</p>
 </div>

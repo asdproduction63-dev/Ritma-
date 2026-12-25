@@ -1,5 +1,12 @@
 import { error, redirect } from '@sveltejs/kit';
-import { findAdminClub, findChildren, findCoach, hasMembership, isClubAdmin } from './access.ts';
+import {
+	findAdminClub,
+	findChildren,
+	findCoach,
+	findReportClub,
+	hasMembership,
+	isClubAdmin
+} from './access.ts';
 import { getDb } from './db/index.ts';
 
 const NO_ACCESS = 'Akun ini tidak punya akses aktif di klub mana pun. Hubungi pengurus klub Anda.';
@@ -50,4 +57,13 @@ export async function requireChild(locals: App.Locals, athleteId: string) {
 	const child = children.find((c) => c.id === athleteId);
 	if (!child) error(404, 'Data anak tidak ditemukan.');
 	return { db, child };
+}
+
+/** 404 untuk yang tidak berhak, supaya orang luar tidak bisa menebak anak mana yang ada. */
+export async function requireReportReader(locals: App.Locals, athleteId: string) {
+	if (!locals.userId) error(401, 'Silakan masuk terlebih dahulu.');
+	const db = await getDb();
+	const clubId = await findReportClub(db, locals.userId, athleteId);
+	if (!clubId) error(404, 'Rapor ini tidak ditemukan.');
+	return { db, clubId };
 }

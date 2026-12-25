@@ -94,6 +94,7 @@
 </a>
 
 <form bind:this={element} method="post" novalidate class="mt-6 max-w-2xl" {@attach enhance(submit)}>
+	<input type="hidden" name="bulan" value={data.query.period} />
 	<h2 class="text-2xl">Nilai tiap aspek</h2>
 	<p class="mt-1">
 		{scoreScale[0].value} berarti {scoreScale[0].label.toLowerCase()}, {MAX_SCORE} berarti {scoreScale[

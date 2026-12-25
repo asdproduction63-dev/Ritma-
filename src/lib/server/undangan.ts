@@ -4,7 +4,20 @@ import { clubMembers, clubs, coaches, coachInvitations, users } from './db/schem
 import type { Database } from './db/types.ts';
 
 export const INVITATION_DAYS = 7;
-const hash = (token: string) => createHash('sha256').update(token).digest('hex');
+export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+
+/** `token` hanya untuk tautan, sedangkan `values` untuk disimpan. */
+export function newInvitation(createdBy: string | null) {
+	const token = randomBytes(32).toString('base64url');
+	const values = {
+		tokenHash: hashToken(token),
+		expiresAt: new Date(Date.now() + INVITATION_DAYS * 86_400_000),
+		createdBy,
+		createdAt: new Date()
+	};
+	return { token, values };
+}
+
 const ownCoach = (clubId: string, coachId: string) =>
 	and(eq(coaches.clubId, clubId), eq(coaches.id, coachId));
 
@@ -39,13 +52,7 @@ export async function inviteCoach(
 		.from(coaches)
 		.where(and(ownCoach(clubId, coachId), eq(coaches.isActive, true), isNull(coaches.userId)));
 	if (!coach) return null;
-	const token = randomBytes(32).toString('base64url');
-	const values = {
-		tokenHash: hash(token),
-		expiresAt: new Date(Date.now() + INVITATION_DAYS * 86_400_000),
-		createdBy,
-		createdAt: new Date()
-	};
+	const { token, values } = newInvitation(createdBy);
 	await db
 		.insert(coachInvitations)
 		.values({ ...values, coachId })
@@ -68,7 +75,7 @@ const selectInvitation = (db: Database, token: string) =>
 		.innerJoin(clubs, eq(clubs.id, coaches.clubId))
 		.where(
 			and(
-				eq(coachInvitations.tokenHash, hash(token)),
+				eq(coachInvitations.tokenHash, hashToken(token)),
 				gt(coachInvitations.expiresAt, new Date()),
 				eq(coaches.isActive, true),
 				isNull(coaches.userId)

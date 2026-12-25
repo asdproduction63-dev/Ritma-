@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+	bigint,
 	boolean,
 	check,
 	date,
@@ -85,6 +86,14 @@ export const authVerifications = pgTable(
 	},
 	(t) => [index('auth_verifications_identifier_idx').on(t.identifier)]
 );
+
+/** Hitungan percobaan masuk dan daftar per alamat IP. */
+export const authRateLimits = pgTable('auth_rate_limits', {
+	id: id(),
+	key: text().notNull().unique(),
+	count: integer().notNull(),
+	lastRequest: bigint({ mode: 'number' }).notNull()
+});
 
 export const clubs = pgTable('clubs', {
 	id: id(),
@@ -193,6 +202,19 @@ export const athleteGuardians = pgTable(
 	]
 );
 
+/** Undangan akun portal orang tua, satu per wali. Aturannya sama dengan `coachInvitations`. */
+export const guardianInvitations = pgTable('guardian_invitations', {
+	id: id(),
+	guardianId: text()
+		.notNull()
+		.unique()
+		.references(() => athleteGuardians.id, { onDelete: 'cascade' }),
+	tokenHash: text().notNull().unique(),
+	expiresAt: timestamp({ withTimezone: true }).notNull(),
+	createdBy: text().references(() => users.id, { onDelete: 'set null' }),
+	createdAt: createdAt()
+});
+
 export const trainingSessions = pgTable(
 	'training_sessions',
 	{
@@ -299,6 +321,48 @@ export const payments = pgTable(
 		index('payments_invoice_idx').on(t.invoiceId),
 		check('payments_amount_check', sql`${t.amount} > 0`),
 		check('payments_method_check', sql`${t.method} in ('tunai', 'transfer')`)
+	]
+);
+
+/** Satu rapor per anak per bulan. */
+export const assessments = pgTable(
+	'assessments',
+	{
+		id: id(),
+		clubId: clubId(),
+		athleteId: text()
+			.notNull()
+			.references(() => athletes.id, { onDelete: 'cascade' }),
+		/** Kosong bila diisi pengurus yang bukan pelatih. */
+		coachId: text().references(() => coaches.id, { onDelete: 'set null' }),
+		periodMonth: integer().notNull(),
+		periodYear: integer().notNull(),
+		level: text().notNull(),
+		overallNote: text(),
+		createdAt: createdAt()
+	},
+	(t) => [
+		index('assessments_club_period_idx').on(t.clubId, t.periodYear, t.periodMonth),
+		uniqueIndex('assessments_athlete_period_idx').on(t.athleteId, t.periodYear, t.periodMonth),
+		check('assessments_month_check', sql`${t.periodMonth} between 1 and 12`)
+	]
+);
+
+export const assessmentItems = pgTable(
+	'assessment_items',
+	{
+		id: id(),
+		assessmentId: text()
+			.notNull()
+			.references(() => assessments.id, { onDelete: 'cascade' }),
+		/** Id aspek dari report.ts. Tidak dibatasi di sini supaya daftar aspek bisa bertambah. */
+		aspect: text().notNull(),
+		score: integer().notNull(),
+		note: text()
+	},
+	(t) => [
+		uniqueIndex('assessment_items_assessment_aspect_idx').on(t.assessmentId, t.aspect),
+		check('assessment_items_score_check', sql`${t.score} between 1 and 5`)
 	]
 );
 

@@ -11,7 +11,7 @@
 </script>
 
 <svelte:head>
-	<title>Undangan pelatih | Ritma</title>
+	<title>Undangan klub | Ritma</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -25,8 +25,13 @@
 {:else}
 	<h1 class="text-4xl wrap-anywhere sm:text-5xl">Undangan dari {invitation.clubName}</h1>
 	<p class="mt-3 text-lg">
-		Anda diundang sebagai pelatih <strong>{invitation.coachName}</strong>. Lewat Ritma, Anda bisa
-		melihat jadwal dan mengisi absensi.
+		{#if invitation.childName}
+			Anda diundang sebagai orang tua atau wali <strong>{invitation.childName}</strong>. Lewat Ritma, Anda
+			bisa melihat jadwal, kehadiran, tagihan, dan rapornya.
+		{:else}
+			Anda diundang sebagai pelatih <strong>{invitation.name}</strong>. Lewat Ritma, Anda bisa melihat
+			jadwal, mengisi absensi, dan mengisi rapor.
+		{/if}
 	</p>
 
 	{#if data.user}
@@ -36,7 +41,7 @@
 		{#if data.isAdmin}
 			<p class="mt-3 rounded-base bg-mint px-4 py-3">
 				Akun ini pengurus klub. Kalau undangan ini untuk orang lain, jangan diterima di sini. Kirim
-				tautannya ke pelatih.
+				tautannya ke {invitation.childName ? 'orang tua anak ini' : 'pelatih'}.
 			</p>
 		{/if}
 		{#if message}<p role="alert" class="mt-3 font-semibold text-late">{message}</p>{/if}
@@ -69,7 +74,7 @@
 				}
 			]}
 			submitLabel="Buat akun dan terima"
-			values={form?.values ?? { name: invitation.coachName, email: invitation.coachEmail }}
+			values={form?.values ?? { name: invitation.name, email: invitation.email }}
 			errors={form && 'errors' in form ? (form.errors ?? {}) : {}}
 			{message}
 		/>

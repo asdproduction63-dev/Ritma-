@@ -6,6 +6,7 @@ import {
 	coachChoices,
 	getAthlete,
 	getSetup,
+	getTeam,
 	listAthletes,
 	listCoaches,
 	listTeams,
@@ -146,4 +147,17 @@ test('klub lain tidak bisa melihat atau mengubah apa pun', async () => {
 		.from(s.athleteGuardians)
 		.where(eq(s.athleteGuardians.id, guardianRow.id));
 	assert.equal(still.name, guardianRow.name);
+});
+
+test('level: jenjang ikut tersimpan di kelompok, level anak tidak hilang saat datanya diubah', async () => {
+	const levelName = 'Pemula, Mahir';
+	const teamId = ok(await saveTeam(db, 'merah', null, { ...team('Berjenjang'), levelName }, none));
+	assert.equal((await getTeam(db, 'merah', teamId))?.levelName, levelName);
+	const id = ok(await saveAthlete(db, 'merah', null, athlete('Berlevel', { teamId }), noGuardians));
+	const level = async () =>
+		(await listAthletes(db, 'merah')).find((a) => a.id === id)?.currentLevel;
+	assert.equal(await level(), null);
+	await db.update(s.athletes).set({ currentLevel: 'Mahir' }).where(eq(s.athletes.id, id));
+	ok(await saveAthlete(db, 'merah', id, athlete('Berlevel'), noGuardians));
+	assert.equal(await level(), 'Mahir');
 });

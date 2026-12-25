@@ -3,6 +3,8 @@ import { readForm, signUpSchema } from '#lib/account-form.ts';
 import { isClubAdmin } from '#lib/server/access.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { readUser, signUp } from '#lib/server/login.ts';
+import type { Database } from '#lib/server/db/types.ts';
+import { acceptGuardianInvitation, findGuardianInvitation } from '#lib/server/undangan-wali.ts';
 import { acceptInvitation, findInvitation } from '#lib/server/undangan.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -11,18 +13,36 @@ const problems = {
 	'sudah-pelatih': 'Akun ini sudah terhubung ke pelatih lain di klub yang sama.'
 };
 
+/** Tautan pelatih dan orang tua memakai alamat yang sama. Tokennya acak, jadi hanya cocok di satu tabel. */
+async function findAny(db: Database, token: string) {
+	const coach = await findInvitation(db, token);
+	if (coach) {
+		const { coachName: name, coachEmail: email, clubId, clubName } = coach;
+		return { name, email, clubId, clubName, childName: null };
+	}
+	return findGuardianInvitation(db, token);
+}
+
+async function acceptAny(db: Database, token: string, userId: string) {
+	const isCoach = (await findInvitation(db, token)) !== undefined;
+	const result = await (isCoach ? acceptInvitation : acceptGuardianInvitation)(db, token, userId);
+	return { result, home: isCoach ? '/latihan' : '/ortu' };
+}
+
 export const load: PageServerLoad = async (event) => {
 	// Tautan ini berfungsi seperti kunci, jadi tidak disimpan dan tidak diteruskan ke situs lain.
 	event.setHeaders({ 'cache-control': 'no-store', 'referrer-policy': 'same-origin' });
 	const db = await getDb();
-	const invitation = await findInvitation(db, event.params.token);
+	const invitation = await findAny(db, event.params.token);
 	if (!invitation) return { invitation: null, user: null, isAdmin: false, signInHref: '/masuk' };
 	const user = event.locals.userId ? await readUser(event) : null;
 	return {
 		invitation: {
 			clubName: invitation.clubName,
-			coachName: invitation.coachName,
-			coachEmail: invitation.coachEmail ?? ''
+			name: invitation.name,
+			email: invitation.email ?? '',
+			/** Terisi bila undangannya untuk orang tua. */
+			childName: invitation.childName
 		},
 		user: user && { name: user.name, email: user.email },
 		isAdmin: user ? await isClubAdmin(db, user.id, invitation.clubId) : false,
@@ -36,18 +56,18 @@ export const actions: Actions = {
 		if (!data) return fail(400, { values, errors });
 		const db = await getDb();
 		// Diperiksa sebelum akun dibuat, supaya tautan mati tidak meninggalkan akun tanpa klub.
-		if (!(await findInvitation(db, event.params.token))) {
+		if (!(await findAny(db, event.params.token))) {
 			return fail(400, { values, message: problems['tidak-berlaku'] });
 		}
 		const { userId, message } = await signUp(event, data);
 		if (message !== null) return fail(400, { values, message });
-		await acceptInvitation(db, event.params.token, userId);
-		redirect(303, '/');
+		const { home } = await acceptAny(db, event.params.token, userId);
+		redirect(303, home);
 	},
 	terima: async ({ locals, params, url }) => {
 		if (!locals.userId) redirect(303, url.pathname);
-		const result = await acceptInvitation(await getDb(), params.token, locals.userId);
+		const { result, home } = await acceptAny(await getDb(), params.token, locals.userId);
 		if (result !== 'diterima') return fail(400, { values: {}, message: problems[result] });
-		redirect(303, '/latihan');
+		redirect(303, home);
 	}
 };

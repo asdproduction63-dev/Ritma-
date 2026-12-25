@@ -29,3 +29,4 @@ vite.config.ts.timestamp-*
 # File kerja BikinPakeAI CLI
 /.bikinpakeai/*
 !/.bikinpakeai/config.json
+.neon

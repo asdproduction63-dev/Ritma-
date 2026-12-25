@@ -57,6 +57,27 @@
       "when": 1798008816256,
       "tag": "0007_undangan_pelatih",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798020751904,
+      "tag": "0008_rapor",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798021506325,
+      "tag": "0009_undangan_orang_tua",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798219175501,
+      "tag": "0010_batas_percobaan",
+      "breakpoints": true
     }
   ]
 }

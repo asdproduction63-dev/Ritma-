@@ -2,9 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { todayInJakarta } from '#lib/format.ts';
 import { athleteSchema, readForm, readGuardians } from '#lib/member-form.ts';
 import { getAthlete, saveAthlete, teamChoices } from '#lib/server/anggota.ts';
-import { usesLocalDatabase } from '#lib/server/db/index.ts';
 import { requireAdminClub } from '#lib/server/guard.ts';
-import { sampleLevel } from '#lib/server/rapor-mock.ts';
 import { lastDay } from '#lib/report.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -18,7 +16,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const canReport = athlete.status === 'aktif' && athlete.joinedAt <= lastDay(today.slice(0, 7));
 	return {
 		today,
-		currentLevel: usesLocalDatabase ? sampleLevel(athlete.id, today) : athlete.currentLevel,
+		currentLevel: athlete.currentLevel,
+		accountHref: `/anak/${athlete.id}/akun`,
 		historyHref: `/rapor/${athlete.id}/riwayat`,
 		reportHref: canReport ? `/rapor/${athlete.id}` : null,
 		teams: await teamChoices(db, club.id, athlete.teamId),

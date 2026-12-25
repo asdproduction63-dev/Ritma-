@@ -67,7 +67,7 @@ export async function seedDemo(db: Database, today: string) {
 		const teams = [
 			{ id: 'u10', clubId, name: 'U-10 Futsal', coachId: 'pelatih-a', size: 14 },
 			{ id: 'u13', clubId, name: 'U-13 Futsal', coachId: 'pelatih-b', size: 16 },
-			{ id: 'basket', clubId, name: 'Senior Basket', coachId: 'pelatih-c', size: 12 }
+			{ id: 'basket', clubId, name: 'Senior Basket', levelName: 'Pemula, Menengah, Mahir', coachId: 'pelatih-c', size: 12 }
 		];
 		await tx.insert(s.teams).values(teams.map(({ size: _, ...team }) => team));
 		await tx.insert(s.athletes).values(

@@ -7,7 +7,7 @@ import { getDb } from './db/index.ts';
 
 let auth: Promise<Auth> | undefined;
 
-/** Satu untuk seluruh server, karena pembatas percobaan masuk disimpan di dalamnya. */
+/** Dibuat sekali per server. */
 function getAuth(origin: string) {
 	const secret = BETTER_AUTH_SECRET ?? (dev ? 'rahasia-khusus-pengembangan-lokal' : undefined);
 	if (!secret) throw new Error('BETTER_AUTH_SECRET belum diisi.');
@@ -52,7 +52,7 @@ async function post(event: RequestEvent, path: string, body: object) {
 		origin,
 		cookie: event.request.headers.get('cookie') ?? '',
 		'user-agent': event.request.headers.get('user-agent') ?? '',
-		// Railway mengisi x-real-ip dengan alamat pengunjung yang sebenarnya.
+		// Vercel mengisi x-real-ip dengan alamat pengunjung yang sebenarnya.
 		[IP_HEADER]: event.request.headers.get('x-real-ip') ?? event.getClientAddress()
 	});
 	const response = await auth.handler(

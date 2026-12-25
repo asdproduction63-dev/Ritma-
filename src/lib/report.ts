@@ -48,6 +48,28 @@ export function readNote(form: FormData) {
 	return typeof value === 'string' ? value.replace(/\r\n?/g, '\n').trim() : '';
 }
 
+export interface ReportInput {
+	scores: Scores;
+	level: string | null;
+	note: string;
+}
+
+export const readReport = (form: FormData, sheet: Pick<ReportSheet, 'levels' | 'level'>): ReportInput => ({
+	scores: readScores(form),
+	level: readLevel(form, sheet),
+	note: readNote(form)
+});
+
+/** Isian JSON diperiksa dengan aturan yang sama seperti formulir. */
+export function reportFromJson(body: unknown, sheet: Pick<ReportSheet, 'levels' | 'level'>) {
+	const { scores, level, note } = Object(body) as Record<string, unknown>;
+	const form = new FormData();
+	for (const { id } of aspects) form.set(scoreField(id), String(Object(scores)[id]));
+	if (typeof level === 'string') form.set('level', level);
+	if (typeof note === 'string') form.set('note', note);
+	return readReport(form, sheet);
+}
+
 export const missingAspects = (scores: Scores) =>
 	aspects.filter(({ id }) => scores[id] === undefined).map(({ id }) => id);
 
