@@ -18,6 +18,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		today,
 		currentLevel: athlete.currentLevel,
 		accountHref: `/anak/${athlete.id}/akun`,
+		attendanceHref: `/riwayat/absensi/anak/${athlete.id}`,
 		historyHref: `/rapor/${athlete.id}/riwayat`,
 		reportHref: canReport ? `/rapor/${athlete.id}` : null,
 		teams: await teamChoices(db, club.id, athlete.teamId),

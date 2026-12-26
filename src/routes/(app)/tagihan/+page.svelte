@@ -147,3 +147,10 @@
 		/>
 	{/await}
 </div>
+
+<a
+	href="/riwayat/tagihan"
+	class="mt-8 -ml-2 inline-flex min-h-11 items-center px-2 font-semibold underline underline-offset-4 hover:bg-mint active:bg-line"
+>
+	Lihat riwayat tagihan per tahun
+</a>

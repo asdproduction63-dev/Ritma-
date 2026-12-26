@@ -446,3 +446,40 @@ test('detail rapor: pengurus klub, pelatih pembina, dan orang tua anak itu saja'
 	await db.update(s.clubMembers).set({ status: 'nonaktif' }).where(eq(s.clubMembers.userId, parent));
 	await assert.rejects(read(parent), { status: 404 });
 });
+
+test('riwayat absensi: hanya sesi dan anak klub sendiri', async () => {
+	const { load } = page('/riwayat/absensi/+page.server.ts');
+	const data = await load(event('merah-admin', { search: '?kelompok=biru-tim&anak=biru-anak' }));
+	const text = JSON.stringify([data.options, data.query, await data.rows]);
+	assert.match(text, /merah-tim/);
+	assert.doesNotMatch(text, /biru/);
+	for (const [name, id] of [
+		['/riwayat/absensi/[id]/+page.server.ts', 'biru-sesi'],
+		['/riwayat/absensi/anak/[id]/+page.server.ts', 'biru-anak']
+	]) {
+		await assert.rejects(page(name).load(event('merah-admin', { id })), { status: 404 });
+	}
+});
+
+test('riwayat tagihan dan rapor: data klub lain tidak ikut dan tidak bisa dibuka', async () => {
+	for (const club of ['merah', 'biru']) {
+		const athlete = { clubId: club, athleteId: `${club}-anak`, periodYear: 2020, periodMonth: 5 };
+		await db.insert(s.invoices).values({ ...athlete, amount: 50_000, dueDate: '2020-05-10' });
+		await db.insert(s.assessments).values({ ...athlete, id: `${club}-arsip`, level: 'Dasar' });
+		await db
+			.insert(s.assessmentItems)
+			.values({ assessmentId: `${club}-arsip`, aspect: 'teknik', score: 3 });
+	}
+	for (const name of ['tagihan', 'rapor']) {
+		const { load } = page(`/riwayat/${name}/+page.server.ts`);
+		const data = await load(event('merah-admin', { search: '?tahun=2020&kelompok=biru-tim&anak=biru-anak' }));
+		const text = JSON.stringify([data.options, data.query, await data.rows]);
+		assert.match(text, /merah-anak/);
+		assert.doesNotMatch(text, /biru/);
+	}
+	const { load } = page('/riwayat/rapor/[id]/[period]/+page.server.ts');
+	const open = (id: string) =>
+		load({ ...event('merah-admin'), params: { id, period: '2020-05' } });
+	assert.equal(((await open('merah-anak')).report as { name: string }).name, 'merah-anak');
+	await assert.rejects(open('biru-anak'), { status: 404 });
+});

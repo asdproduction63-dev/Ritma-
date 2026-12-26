@@ -138,3 +138,5 @@
 		/>
 	{/await}
 </div>
+
+<a class="{textLink} mt-8 -ml-2" href="/riwayat/absensi">Lihat riwayat absensi per tahun</a>

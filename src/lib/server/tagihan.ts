@@ -91,7 +91,7 @@ export async function generateInvoices(
 	return { created: saved.length, errors: null };
 }
 
-const selectInvoices = (db: Database) =>
+export const selectInvoices = (db: Database) =>
 	db
 		.select({
 			id: invoices.id,
