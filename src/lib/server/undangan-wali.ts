@@ -113,16 +113,16 @@ export async function acceptGuardianInvitation(
 	});
 }
 
-/** Melepas akun dari anak ini saja. Anak lain yang tertaut ke akun yang sama tetap terlihat. */
+/** Melepas akun dari anak ini saja. Anak lain yang tertaut ke akun yang sama tetap terlihat. False bila tidak ada akunnya. */
 export async function revokeGuardian(
 	db: Database,
 	clubId: string,
 	athleteId: string,
 	guardianId: string
 ) {
-	await db.transaction(async (tx) => {
+	return db.transaction(async (tx) => {
 		const [guardian] = await selectGuardian(tx, clubId, athleteId, guardianId).for('update');
-		if (!guardian?.userId) return;
+		if (!guardian?.userId) return false;
 		const { userId } = guardian;
 		await tx
 			.update(athleteGuardians)
@@ -134,7 +134,7 @@ export async function revokeGuardian(
 			.innerJoin(athletes, eq(athletes.id, athleteGuardians.athleteId))
 			.where(and(eq(athletes.clubId, clubId), eq(athleteGuardians.userId, userId)))
 			.limit(1);
-		if (other) return;
+		if (other) return true;
 		await tx
 			.update(clubMembers)
 			.set({ status: 'nonaktif' })
@@ -145,5 +145,6 @@ export async function revokeGuardian(
 					eq(clubMembers.role, 'parent')
 				)
 			);
+		return true;
 	});
 }

@@ -4,6 +4,8 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+	// Database lokal dan hasil build berisi ribuan berkas yang membuat server pengembangan macet.
+	server: { watch: { ignored: ['**/.data/**', '**/.vercel/**', '**/build/**'] } },
 	plugins: [
 		tailwindcss(),
 		sveltekit({

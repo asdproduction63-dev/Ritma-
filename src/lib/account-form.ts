@@ -47,10 +47,14 @@ export type Values = Record<string, string>;
 export type Errors = Partial<Record<string, string>>;
 
 /** Membaca kolom yang ada di skema. Kesalahan dikembalikan per kolom, satu pesan untuk tiap kolom. */
-export function readForm<S extends z.ZodObject>(schema: S, form: FormData) {
+export const readForm = <S extends z.ZodObject>(schema: S, form: FormData) =>
+	readValues(schema, (name) => form.get(name));
+
+/** Yang bukan teks dianggap kosong. */
+export function readValues<S extends z.ZodObject>(schema: S, get: (name: string) => unknown) {
 	const values: Values = {};
 	for (const name of Object.keys(schema.shape)) {
-		const value = form.get(name);
+		const value = get(name);
 		values[name] = typeof value === 'string' ? value : '';
 	}
 	const result = schema.safeParse(values);

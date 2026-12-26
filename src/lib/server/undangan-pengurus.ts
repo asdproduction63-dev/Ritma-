@@ -93,9 +93,11 @@ export async function inviteAdmin(
 }
 
 export async function cancelAdminInvitation(db: Database, clubId: string, id: string) {
-	await db
+	const rows = await db
 		.delete(adminInvitations)
-		.where(and(eq(adminInvitations.clubId, clubId), eq(adminInvitations.id, id)));
+		.where(and(eq(adminInvitations.clubId, clubId), eq(adminInvitations.id, id)))
+		.returning({ id: adminInvitations.id });
+	return rows.length > 0;
 }
 
 const selectInvitation = (db: Database, token: string) =>

@@ -51,6 +51,14 @@ export async function getCoach(db: Database, clubId: string, id: string) {
 	return coach;
 }
 
+/** Untuk API. Id akun tidak ikut dikirim. */
+export async function getCoachDetail(db: Database, clubId: string, id: string) {
+	const coach = await getCoach(db, clubId, id);
+	if (!coach) return undefined;
+	const { name, phone, email, specialty, isActive, userId } = coach;
+	return { id, name, phone, email, specialty, isActive, hasAccount: userId !== null };
+}
+
 /** `id` null berarti menambah. Hasil tanpa id dan tanpa pesan berarti datanya tidak ditemukan. */
 export async function saveCoach(
 	db: Database,
@@ -210,6 +218,35 @@ export const listMemberChoices = async (db: Database, clubId: string) =>
 		.filter(isActive)
 		.map(({ id, name, teamId, teamName }) => ({ id, name, teamId, teamName }));
 
+/** Untuk API. Anggota nonaktif tidak ditampilkan, sama seperti di halaman kelompok. */
+export async function getTeamDetail(db: Database, clubId: string, id: string) {
+	const team = await getTeam(db, clubId, id);
+	if (!team) return undefined;
+	const { name, ageGroup, levelName, coachId, isActive } = team;
+	const members = (await listMemberChoices(db, clubId))
+		.filter((a) => a.teamId === id)
+		.map((a) => ({ id: a.id, name: a.name }));
+	return { id, name, ageGroup, levelName, coachId, isActive, members };
+}
+
+/** Selisih anggota dari daftar id. Tanpa daftar, tidak ada yang berubah. Null berarti daftarnya tidak sah. */
+export async function memberChanges(
+	db: Database,
+	clubId: string,
+	memberIds: unknown,
+	before: string[]
+) {
+	if (memberIds === undefined) return { added: [], removed: [] };
+	if (!Array.isArray(memberIds)) return null;
+	const allowed = new Set((await listMemberChoices(db, clubId)).map((a) => a.id));
+	if (!memberIds.every((id) => allowed.has(id))) return null;
+	const wanted = new Set<string>(memberIds);
+	return {
+		added: [...wanted].filter((id) => !before.includes(id)),
+		removed: before.filter((id) => !wanted.has(id))
+	};
+}
+
 export async function getAthlete(db: Database, clubId: string, id: string) {
 	const [athlete] = await db
 		.select()
@@ -222,6 +259,22 @@ export async function getAthlete(db: Database, clubId: string, id: string) {
 		.where(eq(athleteGuardians.athleteId, id))
 		.orderBy(asc(athleteGuardians.createdAt), asc(athleteGuardians.id));
 	return { ...athlete, guardians };
+}
+
+/** Untuk API. Id akun wali tidak ikut dikirim. */
+export async function getAthleteDetail(db: Database, clubId: string, id: string) {
+	const athlete = await getAthlete(db, clubId, id);
+	if (!athlete) return undefined;
+	const { fullName, birthDate, gender, joinedAt, teamId, currentLevel, status } = athlete;
+	const guardians = athlete.guardians.map((g) => ({
+		id: g.id,
+		name: g.name,
+		relation: g.relation,
+		phone: g.phone,
+		email: g.email,
+		hasAccount: g.userId !== null
+	}));
+	return { id, fullName, birthDate, gender, joinedAt, teamId, currentLevel, status, guardians };
 }
 
 export async function saveAthlete(

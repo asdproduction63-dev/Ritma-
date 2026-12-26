@@ -118,15 +118,15 @@ export async function acceptInvitation(
 	});
 }
 
-/** Data pelatih dan riwayat absensinya tetap ada, hanya akunnya yang dilepas. */
+/** Data pelatih dan riwayat absensinya tetap ada, hanya akunnya yang dilepas. False bila tidak ada akunnya. */
 export async function revokeCoach(db: Database, clubId: string, coachId: string) {
-	await db.transaction(async (tx) => {
+	return db.transaction(async (tx) => {
 		const [coach] = await tx
 			.select({ userId: coaches.userId })
 			.from(coaches)
 			.where(ownCoach(clubId, coachId))
 			.for('update');
-		if (!coach?.userId) return;
+		if (!coach?.userId) return false;
 		await tx.update(coaches).set({ userId: null }).where(ownCoach(clubId, coachId));
 		await tx
 			.update(clubMembers)
@@ -138,5 +138,6 @@ export async function revokeCoach(db: Database, clubId: string, coachId: string)
 					eq(clubMembers.role, 'coach')
 				)
 			);
+		return true;
 	});
 }
