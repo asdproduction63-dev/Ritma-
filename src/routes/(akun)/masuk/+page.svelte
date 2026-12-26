@@ -9,6 +9,11 @@
 
 <h1 class="text-4xl sm:text-5xl">Masuk</h1>
 <p class="mt-2 text-lg">Buka jadwal, absensi, dan tagihan klub Anda.</p>
+{#if data.passwordChanged}
+	<p role="status" class="mt-6 rounded-base bg-mint px-4 py-3 font-semibold">
+		Kata sandi sudah diganti. Masuk dengan kata sandi baru.
+	</p>
+{/if}
 
 <AccountForm
 	fields={[
@@ -21,7 +26,13 @@
 	message={form && 'message' in form ? form.message : undefined}
 />
 
-<p class="mt-8">
+<a
+	href="/lupa-sandi"
+	class="mt-4 inline-flex min-h-11 items-center font-semibold underline underline-offset-4 hover:decoration-4 active:decoration-2"
+>
+	Lupa kata sandi?
+</a>
+<p class="mt-4">
 	Belum punya akun?
 	<a
 		href="/daftar"

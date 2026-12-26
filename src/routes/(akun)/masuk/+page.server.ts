@@ -7,7 +7,10 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ locals, url }) => {
 	if (locals.userId) redirect(303, safeNext(url.searchParams.get('ke')));
-	return { demo: usesLocalDatabase ? { admin: DEMO_LOGIN, parentEmail: DEMO_PARENT_LOGIN.email } : null };
+	return {
+		passwordChanged: url.searchParams.get('sandi') === 'baru',
+		demo: usesLocalDatabase ? { admin: DEMO_LOGIN, parentEmail: DEMO_PARENT_LOGIN.email } : null
+	};
 };
 
 export const actions: Actions = {

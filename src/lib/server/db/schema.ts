@@ -141,6 +141,20 @@ export const coachInvitations = pgTable('coach_invitations', {
 	createdAt: createdAt()
 });
 
+export const adminInvitations = pgTable(
+	'admin_invitations',
+	{
+		id: id(),
+		clubId: clubId(),
+		name: text().notNull(),
+		tokenHash: text().notNull().unique(),
+		expiresAt: timestamp({ withTimezone: true }).notNull(),
+		createdBy: text().references(() => users.id, { onDelete: 'set null' }),
+		createdAt: createdAt()
+	},
+	(t) => [index('admin_invitations_club_idx').on(t.clubId)]
+);
+
 export const teams = pgTable(
 	'teams',
 	{

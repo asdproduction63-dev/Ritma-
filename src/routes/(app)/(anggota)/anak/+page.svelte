@@ -1,18 +1,16 @@
 <script lang="ts">
 	import FilterSelect from '#lib/components/FilterSelect.svelte';
 	import EmptyState from '#lib/components/anggota/EmptyState.svelte';
+	import ListFilter from '#lib/components/anggota/ListFilter.svelte';
 	import ListHeader from '#lib/components/anggota/ListHeader.svelte';
 	import MemberRow from '#lib/components/anggota/MemberRow.svelte';
 	import { ageInYears } from '#lib/format.ts';
+	import { matchesName } from '#lib/search.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	let search = $state('');
-	const shown = $derived(
-		data.athletes.filter((a) =>
-			a.name.toLocaleLowerCase('id').includes(search.trim().toLocaleLowerCase('id'))
-		)
-	);
+	const shown = $derived(data.athletes.filter((a) => matchesName(a.name, search)));
 </script>
 
 <svelte:head><title>Anak | Ritma</title></svelte:head>
@@ -28,11 +26,7 @@
 		/>
 	</div>
 {:else}
-	<form
-		action="/anak"
-		data-sveltekit-reset="false"
-		class="mt-6 flex flex-wrap items-end gap-x-6 gap-y-3"
-	>
+	<ListFilter action="/anak" status={data.status} bind:search>
 		<FilterSelect
 			name="kelompok"
 			label="Kelompok"
@@ -43,32 +37,7 @@
 				{ value: 'tanpa', label: 'Belum ada kelompok' }
 			]}
 		/>
-		<FilterSelect
-			name="status"
-			label="Status"
-			value={data.status}
-			options={[
-				{ value: 'aktif', label: 'Aktif' },
-				{ value: 'nonaktif', label: 'Nonaktif' },
-				{ value: 'semua', label: 'Semua' }
-			]}
-		/>
-		<div class="flex w-full items-center gap-3 sm:block sm:w-64">
-			<label for="cari" class="w-20 shrink-0 font-semibold sm:block sm:w-auto">Cari nama</label>
-			<!-- Tanpa atribut name, supaya nama anak tidak masuk ke alamat halaman. -->
-			<input
-				id="cari"
-				type="search"
-				autocomplete="off"
-				bind:value={search}
-				onkeydown={(e) => e.key === 'Enter' && e.preventDefault()}
-				class="min-h-11 w-full min-w-0 flex-1 rounded-base border-2 border-pine bg-white px-3 sm:mt-1"
-			/>
-		</div>
-		<noscript>
-			<button class="min-h-11 rounded-base border-2 border-pine px-4 font-semibold">Terapkan</button>
-		</noscript>
-	</form>
+	</ListFilter>
 
 	<p class="mt-8" aria-live="polite">{shown.length} anak</p>
 	{#if shown.length === 0}

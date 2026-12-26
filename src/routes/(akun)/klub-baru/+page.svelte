@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { clubFields } from '#lib/club-fields.ts';
 	import AccountForm from '#lib/components/akun/AccountForm.svelte';
 	import type { PageProps } from './$types';
 
@@ -11,13 +12,7 @@
 <p class="mt-2 text-lg">Akun Anda sudah jadi. Isi data klub untuk mulai memakai Ritma.</p>
 
 <AccountForm
-	fields={[
-		{ name: 'name', label: 'Nama klub' },
-		{ name: 'sportType', label: 'Jenis olahraga', hint: 'Misalnya futsal, basket, atau voli.' },
-		{ name: 'city', label: 'Kota' },
-		{ name: 'address', label: 'Alamat latihan', type: 'area', optional: true },
-		{ name: 'description', label: 'Deskripsi singkat', type: 'area', optional: true }
-	]}
+	fields={clubFields}
 	submitLabel="Simpan klub"
 	values={form?.values}
 	errors={form?.errors ?? {}}

@@ -7,9 +7,10 @@
 		/** Tombol kedua untuk mengisi beberapa data berturut-turut. */
 		again?: boolean;
 		rejected: boolean;
+		submitLabel?: string;
 		children: Snippet;
 	}
-	let { cancelHref, again = false, rejected, children }: Props = $props();
+	let { cancelHref, again = false, rejected, submitLabel = 'Simpan', children }: Props = $props();
 
 	let saving = $state(false);
 	let offline = $state(false);
@@ -33,7 +34,7 @@
 
 	<div role="alert" class="mt-6 font-semibold text-late empty:hidden">
 		{#if offline}
-			<p>Belum tersimpan. Periksa koneksi internet, lalu tekan Simpan lagi.</p>
+			<p>Belum tersimpan. Periksa koneksi internet, lalu tekan {submitLabel} lagi.</p>
 		{:else if rejected}
 			<p>Belum tersimpan. Perbaiki isian yang bertanda merah.</p>
 		{/if}
@@ -44,7 +45,7 @@
 			disabled={saving}
 			class="min-h-11 rounded-base bg-pine px-6 font-semibold text-mint hover:bg-moss active:bg-pine disabled:cursor-not-allowed disabled:bg-moss"
 		>
-			{saving ? 'Menyimpan...' : 'Simpan'}
+			{saving ? 'Menyimpan...' : submitLabel}
 		</button>
 		{#if again}
 			<button

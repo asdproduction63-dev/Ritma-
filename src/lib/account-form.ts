@@ -22,13 +22,17 @@ export const signInSchema = z.object({
 	password: z.string().min(1, 'Isi kata sandi.')
 });
 
-export const signUpSchema = z.object({
-	name: text(100, 'Isi nama Anda.'),
-	email,
+export const passwordSchema = z.object({
 	password: z
 		.string()
 		.min(MIN_PASSWORD, `Kata sandi minimal ${MIN_PASSWORD} huruf atau angka.`)
 		.max(MAX_PASSWORD, `Kata sandi paling panjang ${MAX_PASSWORD} huruf.`)
+});
+
+export const signUpSchema = z.object({
+	name: text(100, 'Isi nama Anda.'),
+	email,
+	...passwordSchema.shape
 });
 
 export const clubSchema = z.object({

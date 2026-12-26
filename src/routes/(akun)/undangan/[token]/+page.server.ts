@@ -5,28 +5,38 @@ import { getDb } from '#lib/server/db/index.ts';
 import { readUser, signUp } from '#lib/server/login.ts';
 import type { Database } from '#lib/server/db/types.ts';
 import { acceptGuardianInvitation, findGuardianInvitation } from '#lib/server/undangan-wali.ts';
+import { acceptAdminInvitation, findAdminInvitation } from '#lib/server/undangan-pengurus.ts';
 import { acceptInvitation, findInvitation } from '#lib/server/undangan.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const problems = {
 	'tidak-berlaku': 'Undangan ini sudah tidak berlaku.',
-	'sudah-pelatih': 'Akun ini sudah terhubung ke pelatih lain di klub yang sama.'
+	'sudah-pelatih': 'Akun ini sudah terhubung ke pelatih lain di klub yang sama.',
+	'sudah-pengurus': 'Akun ini sudah menjadi pengurus klub. Pakai akun lain untuk undangan ini.'
 };
 
-/** Tautan pelatih dan orang tua memakai alamat yang sama. Tokennya acak, jadi hanya cocok di satu tabel. */
+/** Semua undangan memakai alamat yang sama. Tokennya acak, jadi hanya cocok di satu tabel. */
 async function findAny(db: Database, token: string) {
 	const coach = await findInvitation(db, token);
 	if (coach) {
 		const { coachName: name, coachEmail: email, clubId, clubName } = coach;
-		return { name, email, clubId, clubName, childName: null };
+		return { role: 'coach' as const, name, email, clubId, clubName, childName: null };
 	}
-	return findGuardianInvitation(db, token);
+	const guardian = await findGuardianInvitation(db, token);
+	if (guardian) return { role: 'parent' as const, ...guardian };
+	const admin = await findAdminInvitation(db, token);
+	return admin && { role: 'admin' as const, ...admin, email: null, childName: null };
 }
 
 async function acceptAny(db: Database, token: string, userId: string) {
-	const isCoach = (await findInvitation(db, token)) !== undefined;
-	const result = await (isCoach ? acceptInvitation : acceptGuardianInvitation)(db, token, userId);
-	return { result, home: isCoach ? '/latihan' : '/ortu' };
+	const invitation = await findAny(db, token);
+	if (!invitation) return { result: 'tidak-berlaku' as const, home: '/' };
+	const { accept, home } = {
+		coach: { accept: acceptInvitation, home: '/latihan' },
+		parent: { accept: acceptGuardianInvitation, home: '/ortu' },
+		admin: { accept: acceptAdminInvitation, home: '/' }
+	}[invitation.role];
+	return { result: await accept(db, token, userId), home };
 }
 
 export const load: PageServerLoad = async (event) => {
@@ -38,6 +48,7 @@ export const load: PageServerLoad = async (event) => {
 	const user = event.locals.userId ? await readUser(event) : null;
 	return {
 		invitation: {
+			role: invitation.role,
 			clubName: invitation.clubName,
 			name: invitation.name,
 			email: invitation.email ?? '',

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import InviteLink from '#lib/components/anggota/InviteLink.svelte';
+	import PasswordReset from '#lib/components/anggota/PasswordReset.svelte';
 	import { longDate, todayInJakarta } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
@@ -34,6 +35,12 @@
 				<p class="text-moss capitalize">{guardian.relation}</p>
 				{#if guardian.email}
 					<p class="mt-2 wrap-anywhere">Terhubung ke akun <strong>{guardian.email}</strong>.</p>
+					<PasswordReset
+						name={guardian.name}
+						phone={guardian.phone}
+						link={form?.guardianId === guardian.id ? form.resetLink : undefined}
+						target={{ name: 'wali', value: guardian.id }}
+					/>
 					<details class="mt-2">
 						<summary
 							class="inline-flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4 hover:bg-mint active:bg-line"

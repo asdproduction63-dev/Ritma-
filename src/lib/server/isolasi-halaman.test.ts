@@ -98,6 +98,32 @@ for (const { name, load, actions } of pages) {
 	});
 }
 
+test('profil klub: hanya klub sendiri', async () => {
+	const { load } = page('/(anggota)/klub/+page.server.ts');
+	const { profile } = await load(event('merah-admin'));
+	assert.equal((profile as { name: string }).name, 'merah');
+});
+
+test('ubah profil klub: isian salah ditolak, yang tersimpan hanya klub sendiri', async () => {
+	const { load, actions } = page('/(anggota)/klub/ubah/+page.server.ts');
+	const form = { name: 'merah', sportType: 'voli', city: 'Y', address: ' Lapangan 1 ', id: 'biru' };
+	const rejected = await actions[0](event('merah-admin', { form: { ...form, city: ' ' } }));
+	assert.equal(rejected.status, 400);
+	await assert.rejects(actions[0](event('merah-admin', { form })), {
+		status: 303,
+		location: '/klub?tersimpan=1'
+	});
+	const read = async (user: string) => (await load(event(user))).values;
+	assert.deepEqual(await read('merah-admin'), {
+		name: 'merah',
+		sportType: 'voli',
+		city: 'Y',
+		address: 'Lapangan 1',
+		description: ''
+	});
+	assert.equal(((await read('biru-admin')) as { sportType: string }).sportType, 'futsal');
+});
+
 test('jadwal: hanya sesi dan kelompok klub sendiri, saringan klub lain diabaikan', async () => {
 	const { load } = page('/jadwal/+page.server.ts');
 	const data = await load(event('merah-admin', { search: '?kelompok=biru-tim' }));

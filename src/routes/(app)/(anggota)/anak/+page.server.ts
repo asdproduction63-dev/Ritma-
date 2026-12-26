@@ -1,6 +1,7 @@
 import { todayInJakarta } from '#lib/format.ts';
 import { listAthletes, teamChoices } from '#lib/server/anggota.ts';
 import { requireAdminClub } from '#lib/server/guard.ts';
+import { readStatus } from '#lib/search.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -11,7 +12,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	]);
 	const asked = url.searchParams.get('kelompok') ?? '';
 	const team = asked === 'tanpa' || teams.some((t) => t.id === asked) ? asked : '';
-	const status = ['nonaktif', 'semua'].find((s) => s === url.searchParams.get('status')) ?? 'aktif';
+	const status = readStatus(url.searchParams.get('status'));
 	return {
 		today: todayInJakarta(),
 		teams,

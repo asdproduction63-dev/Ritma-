@@ -28,6 +28,9 @@
 		{#if invitation.childName}
 			Anda diundang sebagai orang tua atau wali <strong>{invitation.childName}</strong>. Lewat Ritma, Anda
 			bisa melihat jadwal, kehadiran, tagihan, dan rapornya.
+		{:else if invitation.role === 'admin'}
+			Anda diundang sebagai pengurus. Lewat Ritma, Anda bisa mengelola anggota, jadwal, tagihan, dan rapor
+			klub.
 		{:else}
 			Anda diundang sebagai pelatih <strong>{invitation.name}</strong>. Lewat Ritma, Anda bisa melihat
 			jadwal, mengisi absensi, dan mengisi rapor.
@@ -41,7 +44,7 @@
 		{#if data.isAdmin}
 			<p class="mt-3 rounded-base bg-mint px-4 py-3">
 				Akun ini pengurus klub. Kalau undangan ini untuk orang lain, jangan diterima di sini. Kirim
-				tautannya ke {invitation.childName ? 'orang tua anak ini' : 'pelatih'}.
+				tautannya ke {{ parent: 'orang tua anak ini', coach: 'pelatih', admin: 'calon pengurus' }[invitation.role]}.
 			</p>
 		{/if}
 		{#if message}<p role="alert" class="mt-3 font-semibold text-late">{message}</p>{/if}

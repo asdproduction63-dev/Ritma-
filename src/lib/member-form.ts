@@ -33,6 +33,9 @@ export const coachSchema = z.object({
 	status
 });
 
+/** Pengurus yang diundang. */
+export const adminSchema = z.object({ name: required(100, 'Isi nama pengurus.'), phone });
+
 export const teamSchema = z.object({
 	name: required(100, 'Isi nama kelompok, misalnya "U-10 Futsal".'),
 	ageGroup: optional(50),
@@ -83,6 +86,7 @@ const guardianSchema = z.object({
 	email
 });
 
+export type AdminInput = z.output<typeof adminSchema>;
 export type CoachInput = z.output<typeof coachSchema>;
 export type TeamInput = z.output<typeof teamSchema>;
 export type AthleteInput = z.output<ReturnType<typeof athleteSchema>>;

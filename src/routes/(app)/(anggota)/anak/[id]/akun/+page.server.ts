@@ -1,5 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { requireAdminClub } from '#lib/server/guard.ts';
+import { getAthlete } from '#lib/server/anggota.ts';
+import { createPasswordReset } from '#lib/server/sandi.ts';
 import { getGuardianAccounts, inviteGuardian, revokeGuardian } from '#lib/server/undangan-wali.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -19,6 +21,15 @@ export const actions: Actions = {
 		const token = await inviteGuardian(db, club.id, params.id, guardianId, locals.userId);
 		if (!token) return fail(400, { guardianId, link: null });
 		return { guardianId, link: `${url.origin}/undangan/${token}` };
+	},
+	sandi: async ({ locals, params, request, url }) => {
+		const { db, club } = await requireAdminClub(locals);
+		const guardianId = await readGuardianId(request);
+		const athlete = await getAthlete(db, club.id, params.id);
+		const userId = athlete?.guardians.find((g) => g.id === guardianId)?.userId;
+		const token = userId && (await createPasswordReset(db, club.id, userId));
+		if (!token) return fail(400, { guardianId, resetLink: null });
+		return { guardianId, resetLink: `${url.origin}/atur-sandi/${token}` };
 	},
 	cabut: async ({ locals, params, request, url }) => {
 		const { db, club } = await requireAdminClub(locals);

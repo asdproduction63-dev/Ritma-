@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import InviteLink from '#lib/components/anggota/InviteLink.svelte';
+	import PasswordReset from '#lib/components/anggota/PasswordReset.svelte';
 	import { longDate, todayInJakarta } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
@@ -27,7 +28,27 @@
 		<p class="mt-2">
 			Pelatih melihat jadwal dan mengisi absensi kelompoknya saja. Tagihan dan data anggota tidak terlihat.
 		</p>
-		<details class="mt-8 text-base">
+		<PasswordReset name={account.name} phone={account.phone} link={form?.resetLink} />
+		<details class="mt-8 text-base" open={form?.promoted === false}>
+			<summary class="inline-flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4 hover:bg-mint active:bg-line">
+				Jadikan pengurus juga
+			</summary>
+			<p class="mt-2">
+				Akun ini jadi bisa melihat dan mengubah semua data klub, termasuk tagihan. Saat masuk, yang terbuka
+				halaman pengurus.
+			</p>
+			{#if form?.promoted === false}
+				<p role="alert" class="mt-3 font-semibold text-late">
+					Tidak bisa dijadikan pengurus. Akun ini sudah menjadi pengurus klub, atau pelatihnya nonaktif.
+				</p>
+			{/if}
+			<form method="post" action="?/jadikan" class="mt-4" {@attach enhance()}>
+				<button class="min-h-11 rounded-base border-2 border-pine px-4 font-semibold hover:bg-mint active:bg-line">
+					Ya, jadikan pengurus
+				</button>
+			</form>
+		</details>
+		<details class="mt-2 text-base">
 			<summary class="inline-flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4 hover:bg-mint active:bg-line">
 				Cabut akses pelatih ini
 			</summary>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import FormField from '#lib/components/FormField.svelte';
+	import { matchesName } from '#lib/search.ts';
 	import type { Errors, Values } from '#lib/account-form.ts';
 	import StatusField from './StatusField.svelte';
 
@@ -17,8 +18,7 @@
 
 	let picked = $state(untrack(() => [...checked]));
 	let search = $state('');
-	const matches = (name: string) =>
-		name.toLocaleLowerCase('id').includes(search.trim().toLocaleLowerCase('id'));
+	const matches = (name: string) => matchesName(name, search);
 	const shown = $derived(athletes.filter((a) => matches(a.name)).length);
 </script>
 

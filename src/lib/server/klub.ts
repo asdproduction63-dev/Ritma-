@@ -19,3 +19,25 @@ export async function createFirstClub(
 		await tx.insert(clubMembers).values({ clubId: club.id, userId, role: 'admin' });
 	});
 }
+
+export async function getClubProfile(db: Database, clubId: string) {
+	const [club] = await db
+		.select({
+			name: clubs.name,
+			sportType: clubs.sportType,
+			city: clubs.city,
+			address: clubs.address,
+			description: clubs.description
+		})
+		.from(clubs)
+		.where(eq(clubs.id, clubId));
+	return club;
+}
+
+export async function updateClub(
+	db: Database,
+	clubId: string,
+	data: z.output<typeof clubSchema>
+) {
+	await db.update(clubs).set(data).where(eq(clubs.id, clubId));
+}

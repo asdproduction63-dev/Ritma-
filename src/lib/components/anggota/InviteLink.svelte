@@ -6,8 +6,17 @@
 		phone: string | null;
 		/** Akibat bila tautannya dibuka orang yang salah. */
 		warning: string;
+		label?: string;
+		validity?: string;
 	}
-	let { link, message, phone, warning }: Props = $props();
+	let {
+		link,
+		message,
+		phone,
+		warning,
+		label = 'Tautan undangan',
+		validity = '7 hari'
+	}: Props = $props();
 
 	const number = $derived((phone ?? '').replace(/\D/g, '').replace(/^0/, '62'));
 	const whatsapp = $derived(
@@ -24,9 +33,9 @@
 </script>
 
 <p role="status" class="rounded-base bg-mint px-4 py-3 text-lg font-semibold">
-	Tautan undangan sudah jadi. Kirim sekarang, karena tautan ini hanya ditampilkan sekali.
+	{label} sudah jadi. Kirim sekarang, karena tautan ini hanya ditampilkan sekali.
 </p>
-<label for="tautan" class="mt-6 block font-semibold">Tautan undangan</label>
+<label for="tautan" class="mt-6 block font-semibold">{label}</label>
 <input
 	id="tautan"
 	readonly
@@ -56,5 +65,5 @@
 		tautannya, lalu salin sendiri.{/if}
 </p>
 <p class="mt-6">
-	Berlaku 7 hari dan hanya untuk satu orang. Jangan bagikan ke grup, karena {warning}
+	Berlaku {validity} dan hanya untuk satu orang. Jangan bagikan ke grup, karena {warning}
 </p>

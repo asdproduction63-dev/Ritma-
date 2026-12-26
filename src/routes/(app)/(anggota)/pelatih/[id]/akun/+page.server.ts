@@ -1,5 +1,8 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { requireAdminClub } from '#lib/server/guard.ts';
+import { getCoach } from '#lib/server/anggota.ts';
+import { promoteCoach } from '#lib/server/undangan-pengurus.ts';
+import { createPasswordReset } from '#lib/server/sandi.ts';
 import { getCoachAccount, inviteCoach, revokeCoach } from '#lib/server/undangan.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -21,6 +24,18 @@ export const actions: Actions = {
 		const token = await inviteCoach(db, club.id, params.id, locals.userId);
 		if (!token) return fail(400, { link: null });
 		return { link: `${url.origin}/undangan/${token}` };
+	},
+	sandi: async ({ locals, params, url }) => {
+		const { db, club } = await findAccount(locals, params.id);
+		const coach = await getCoach(db, club.id, params.id);
+		const token = coach?.userId && (await createPasswordReset(db, club.id, coach.userId));
+		if (!token) return fail(400, { resetLink: null });
+		return { resetLink: `${url.origin}/atur-sandi/${token}` };
+	},
+	jadikan: async ({ locals, params }) => {
+		const { db, club } = await findAccount(locals, params.id);
+		if (!(await promoteCoach(db, club.id, params.id))) return fail(400, { promoted: false });
+		redirect(303, '/akses?peran=pengurus');
 	},
 	cabut: async ({ locals, params, url }) => {
 		const { db, club } = await findAccount(locals, params.id);
